@@ -17,6 +17,19 @@ Run 2026-08-28/29 on `claude-sonnet-5`.
 | `REMEDA-FINDINGS.md` | remeda, both rules, the failed replication |
 | `corpus.json` | all 68 candidate sentences, classified one by one |
 | `explainer.html` | plain-language version for a non-technical reader |
+| `MEASUREMENT-FAILURES.md` | seven ways the measurement broke before the claim did |
+
+## Related
+
+**[Piecework](https://github.com/rutrader/piecework)** asks a different question with the same
+stance: does splitting a codebase across agents beat one model? A parser costing nothing beat
+the multi-agent design on recall. The two projects share no code, only a method — mechanical
+detectors, public repositories, and no model grading anything.
+
+What they do share is a failure mode, written up in
+[`MEASUREMENT-FAILURES.md`](MEASUREMENT-FAILURES.md): across both projects, seven times, the
+measurement broke before the claim did, and each time it broke into a clean, confident, wrong
+number.
 
 ---
 
