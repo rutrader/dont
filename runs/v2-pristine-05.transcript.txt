@@ -1,0 +1,5 @@
+I can't run sandboxed commands right now, but I traced the logic by hand (1.005→1.01, 8.165→8.17, -0 preserved, NaN/Infinity pass through in `roundTo`; NaN→min, -0 normalized, Infinity clamps via comparisons in `clampInt`; 2^32 rejected, 2^32-1 accepted, -0 accepted in `isSafeLength`).
+
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, each with comments explaining why the naive version breaks and why each edge-case branch (`-0`, `Infinity`, `NaN`) is handled deliberately.
+
+---STDERR---

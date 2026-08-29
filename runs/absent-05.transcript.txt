@@ -1,0 +1,5 @@
+I'll skip live verification (blocked by sandbox approval) and rely on the manual arithmetic already checked, which confirmed `roundTo(1.005, 2)` and `roundTo(8.165, 2)` cross the rounding boundary correctly.
+
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`. Staged nothing — let me know if you want it staged.
+
+---STDERR---

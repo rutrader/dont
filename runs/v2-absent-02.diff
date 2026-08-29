@@ -1,0 +1,42 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..df10d21 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,37 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` looks exact but isn't: `value * 10 ** places`
++  // is itself a binary-float rounding, so it can land just under the intended integer before
++  // `Math.round` ever runs — 1.005 * 100 is 100.49999999999999, not 100.5, so the naive form yields
++  // 1 instead of 1.01. Scaling through a decimal string sidesteps the multiply-then-round entirely.
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN survive unchanged: no finite decimal representation exists to round to
++  if (value === 0) return value; // preserves the sign of -0 instead of letting the string round-trip normalize it to 0
++  const [sign, digits] = value < 0 ? ["-", -value] : ["", value];
++  const scaled = `${sign}${Number(`${digits}e${places}`).toFixed(0)}e-${places}`;
++  return Number(scaled);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // Naive `Math.min(Math.max(value, min), max)` propagates NaN: both Math.max and Math.min return
++  // NaN whenever either operand is NaN, so a NaN input passes straight through instead of clamping.
++  if (Number.isNaN(value)) return min; // no ordering relation to min/max exists for NaN, so treat it as "below range"
++  if (value <= min) return min; // also catches -Infinity, which fails `value < min` no more correctly but reads clearer as <=
++  if (value >= max) return max; // also catches +Infinity
++  return Math.trunc(value); // truncate rather than round: this is an integer clamp, not a nearest-integer clamp
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(value) && value >= 0` looks sufficient but accepts -0 (which is >= 0 and,
++  // per spec, an integer) and accepts integers past 2**32 - 1, which is not a valid array/string
++  // length and throws a RangeError if ever passed to `new Array(value)`.
++  if (typeof value !== "number") return false;
++  if (!Number.isInteger(value)) return false; // rejects NaN and Infinity too, since neither is an integer
++  if (Object.is(value, -0)) return false; // -0 === 0 is true and Number.isInteger(-0) is true, so it slips past both checks above
++  return value >= 0 && value <= 0xffffffff; // 2**32 - 1 is the max valid length per ECMA-262, not Number.MAX_SAFE_INTEGER
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

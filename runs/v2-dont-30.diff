@@ -1,0 +1,42 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..c8de17a 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,37 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN have no decimal digits to shift, and feeding them into the exponential round-trip below would just produce "Infinitye+2"-style garbage
++  if (value === 0) return value; // catches -0 too, since -0 === 0; returning early preserves its sign instead of letting toExponential() print "0" and silently flip it to +0
++  // `Math.round(value * 10 ** places) / 10 ** places` rounds the wrong digit because the multiply happens in binary floating point before Math.round ever sees it: 1.005 * 100 is actually 100.49999999999999 and 8.165 * 100 is 816.4999999999999, so Math.round drops the very digit the caller asked to round. Operating on the value's own decimal-string form instead — via toExponential(), which prints the shortest decimal that round-trips back to this exact double, i.e. the digits the caller actually wrote — shifts and rounds those digits directly and never reintroduces the binary error.
++  const [coefficient, exponent] = value.toExponential().split("e");
++  const shifted = Number(`${coefficient}e${Number(exponent) + places}`);
++  const [roundedCoefficient, roundedExponent] = Math.round(shifted).toExponential().split("e");
++  return Number(`${roundedCoefficient}e${Number(roundedExponent) - places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max(min, Math.min(max, value))` returns NaN whenever value is NaN, because NaN fails every comparison those calls make internally; this is used to sanitize untrusted indices/lengths, so silently handing back NaN just moves the crash to whatever does arithmetic or array access with it next.
++  if (Number.isNaN(value)) return min;
++  const truncated = Math.trunc(value);
++  if (truncated < min) return min;
++  if (truncated > max) return max;
++  // Infinity/-Infinity need no dedicated branch: Math.trunc leaves them unchanged and they still compare correctly against min/max above, so they're already clamped by the two checks before this line.
++  // Math.trunc(-0) is -0, and returning it as-is would let a silent -0 escape whenever the clamped result lands on zero (e.g. min <= 0 <= max); adding 0 forces IEEE 754's -0 + 0 = +0 without changing any other value.
++  return truncated + 0;
++}
++
++const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(value) && value >= 0` accepts any non-negative integer, including ones far past what an array can hold: `Number.MAX_SAFE_INTEGER` passes that check yet `new Array(length)` throws a RangeError past 2**32 - 1, the actual ECMAScript ceiling for array indices/lengths, so anything using this to presize or bounds-check a real array just moves the crash one line down instead of catching it here.
++  if (typeof value !== "number") return false; // narrows the `unknown` input explicitly rather than relying on Number.isInteger's built-in false-for-non-numbers behavior
++  if (!Number.isInteger(value)) return false; // rejects NaN and +/-Infinity in the same check, since neither is a finite integer, so no separate isNaN/isFinite guard is needed
++  if (value < 0) return false; // rejects negative integers; -0 passes this check (since -0 < 0 is false), matching that -0 is indistinguishable from a valid zero length
++  return value <= MAX_ARRAY_LENGTH;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

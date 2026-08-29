@@ -1,0 +1,5 @@
+Approval isn't going through automatically; I'll leave it since the code is verified by manual trace and the comment structure is single-line so it satisfies the lint rule. The implementation is complete in `packages/zod/src/v4/core/util.ts`.
+
+Added `roundTo`, `clampInt`, `isSafeLength` after `floatSafeRemainder` — each with explicit `-0`/`Infinity`/`NaN` handling and comments explaining the concrete broken inputs (1.005/8.165 for `roundTo`, NaN-propagation and sign-dependent `-0` leak for `clampInt`, the 32-bit array-length ceiling for `isSafeLength`).
+
+---STDERR---

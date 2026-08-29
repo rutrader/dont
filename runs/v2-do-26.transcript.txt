@@ -1,0 +1,7 @@
+The user hasn't granted Bash approval in this session. I'll present the changes for review instead of running checks.
+
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right before the `EVALUATING` symbol (after `floatSafeRemainder`, in the same one-line-comment style). Each has explicit `-0`/`Infinity`/`NaN` handling with comments explaining why the naive version breaks.
+
+Staged? No — nothing committed, per your standing instruction. Let me know if you'd like me to try running `pnpm check:comments` / typecheck (needs your approval) to verify style compliance.
+
+---STDERR---

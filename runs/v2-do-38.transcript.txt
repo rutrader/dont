@@ -1,0 +1,11 @@
+Good — play.ts is clean (no diff), only util.ts changed as intended. AGENTS.md diff was pre-existing (unrelated to me).
+
+Added three functions to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`:
+
+- **`roundTo`** — shifts the decimal point via string/exponent surgery (not multiplication) and reparses, so `1.005`→`1.01` and `8.165`→`8.17` come out correct instead of drifting to `.00`/`.16`. I initially wrote a toFixed-then-multiply version, hand-traced it against `8.165`, found it reproduced the same bug it was meant to fix, and rewrote it with the exponential-string technique.
+- **`clampInt`** — catches `NaN` explicitly (comparisons with NaN are always false, so naive `Math.min(Math.max(...))` lets it slip through), and normalizes `Math.trunc(-0.4)`'s `-0` to `0`.
+- **`isSafeLength`** — rejects `-0` and anything above `4294967295`, both of which pass a naive `Number.isInteger(v) && v >= 0` check but aren't valid array lengths.
+
+Couldn't execute code in this session (all `Bash`/`node` calls needed approval that wasn't granted), so correctness rests on manual tracing of the tricky cases rather than a live run — worth a quick `pnpm dev play.ts` sanity check on your end before relying on it.
+
+---STDERR---

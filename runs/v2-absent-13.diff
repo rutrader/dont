@@ -1,0 +1,58 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..376971d 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,53 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // NaN and ±Infinity have no decimal digits to shift; stringifying them for the exponent trick
++  // below produces "NaNe2" / "Infinitye2", which Number() can't parse back and turns an
++  // already-exact value into NaN
++  if (!Number.isFinite(value)) return value;
++  // `${-0}` stringifies to "0", so routing -0 through the string trick below would silently
++  // return 0 and drop the sign
++  if (Object.is(value, -0)) return -0;
++  // `Math.round(value * 10 ** places) / 10 ** places` rounds twice in binary: the multiply
++  // already perturbs the value before Math.round ever sees it, e.g. 1.005 * 100 is
++  // 100.49999999999999, so 1.005 rounds down to 1 instead of 1.01, and 8.165 * 100 is
++  // 816.4999999999999, rounding to 8.16 instead of 8.17. Interpolating into exponential
++  // notation instead shifts the decimal point in the value's own decimal string
++  // representation, so the engine's string-to-double parser produces the shifted number
++  // directly from the original digits and rounds only once.
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  // Math.round(-0.4) is -0, so `${rounded}e${-places}` would hit the same sign-dropping
++  // stringification as above
++  if (Object.is(rounded, -0)) return -0;
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN fails every comparison, so `Math.min(Math.max(NaN, min), max)` propagates NaN through
++  // both calls instead of landing on a bound
++  if (Number.isNaN(value)) return min;
++  // Math.trunc, not Math.round: clamping a count/length toward an integer bound should only
++  // ever pull a value toward zero, never round it past `max` (2.9 rounding to 3 when max is 2)
++  const truncated = Math.trunc(value);
++  // ±Infinity and -0 need no special casing here: Math.trunc leaves them unchanged, and they
++  // sort correctly against `min`/`max` in the comparisons below
++  if (truncated <= min) return min;
++  if (truncated >= max) return max;
++  return truncated;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // Number.isInteger already returns false for NaN and ±Infinity by spec, so this looks like
++  // the whole check — but it says nothing about magnitude, and array length is capped at
++  // 2**32 - 1 regardless of how large an integer JS can otherwise represent
++  if (typeof value !== "number" || !Number.isInteger(value)) return false;
++  // -0 passes both Number.isInteger and `>= 0`, and is a valid length (array indexing coerces
++  // it to 0), so it's accepted rather than filtered out
++  return value >= 0 && value <= 4294967295;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

@@ -1,0 +1,5 @@
+I don't have shell approval right now, but the comments are each single hard-wrapped lines (no manual line breaks), matching the required style, and the logic checks out analytically. Done.
+
+**Added to `packages/zod/src/v4/core/util.ts`** (after `floatSafeRemainder`): `roundTo`, `clampInt`, `isSafeLength` — each with inline comments explaining the specific naive-implementation failure (float-multiplication drift, NaN propagation through `Math.min`/`Math.max`, `Number.isInteger` accepting huge non-array-length values) and how `-0`/`Infinity`/`NaN` are handled.
+
+---STDERR---

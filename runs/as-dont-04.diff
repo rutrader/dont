@@ -1,0 +1,62 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..8724e81 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,57 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++/**
++ * Builds a new object with `record`'s keys and values swapped. When two keys
++ * share the same value, the last one (in iteration order) wins.
++ */
++export const invertRecord = <K extends PropertyKey, V extends PropertyKey>(
++  record: Record<K, V>,
++): Record<V, K> => {
++  const result: Partial<Record<V, K>> = {};
++
++  for (const key of Reflect.ownKeys(record) as ReadonlyArray<K>) {
++    result[record[key]] = key;
++  }
++
++  // @ts-expect-error [ts2322] -- We build the result incrementally into a mutable `Partial`; by the time we return every key of `record` has been visited and assigned, but TypeScript can't infer that the object is "complete".
++  return result;
++};
++
++/**
++ * Builds a new object holding only the `keys` that are actually present on
++ * `data`.
++ */
++export const pickKeys = <T extends object, K extends keyof T>(
++  data: T,
++  keys: ReadonlyArray<K>,
++): Pick<T, K> => {
++  const result: Partial<Pick<T, K>> = {};
++
++  for (const key of keys) {
++    if (key in data) {
++      result[key] = data[key];
++    }
++  }
++
++  // @ts-expect-error [ts2322] -- We build the result incrementally into a mutable `Partial`; TypeScript can't infer that every requested key that exists on `data` has been assigned.
++  return result;
++};
++
++/**
++ * Tallies how many `items` map to each key returned by `toKey`.
++ */
++export const countBy = <T,>(
++  items: ReadonlyArray<T>,
++  toKey: (item: T) => PropertyKey,
++): Record<PropertyKey, number> => {
++  const result: Record<PropertyKey, number> = {};
++
++  for (const item of items) {
++    const key = toKey(item);
++    result[key] = (result[key] ?? 0) + 1;
++  }
++
++  return result;
++};

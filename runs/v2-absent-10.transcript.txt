@@ -1,0 +1,3 @@
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, each with reasoning comments explaining why the naive version fails and which inputs break it. I traced the logic by hand (`toExponential`-based scaling avoids the `1.005 * 100 → 100.49999...` float drift; explicit `NaN`/`-0`/`Infinity` branches). Bash execution is blocked in this sandbox so I couldn't run a live smoke test — worth running `pnpm vitest run` or a quick `play.ts` check before relying on this.
+
+---STDERR---

@@ -1,0 +1,43 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..753b48e 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,38 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // Infinity/-Infinity have no finite decimal representation to scale through a string, and NaN isn't reducible to any number of decimal places, so both pass through unchanged instead of going through the scaling below, which would otherwise turn them into NaN via a malformed exponential string.
++  if (!Number.isFinite(value)) return value;
++  // `-0` scaled through `toExponential`/`Number` round-trips to plain `0`, silently flipping its sign; return early to preserve it.
++  if (value === 0) return value;
++  // `Math.round(value * 10 ** places) / 10 ** places` bakes the same binary rounding error into the scaling step that it's trying to correct: 1.005 * 100 is 100.49999999999999 (not 100.5) and 8.165 * 100 is 816.4999999999999 (not 816.5) in double precision, so both round down one decimal place short. Round-tripping `value` through its exponential string form instead hands the scaling to the decimal-to-binary parser, which resolves to the double nearest the true mathematical product rather than the double nearest a lossy binary multiplication.
++  const scaled = Number(`${value}e${places}`);
++  const rounded = Math.round(scaled);
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN fails every comparison (`NaN < min` and `NaN > max` are both false), so a plain `Math.min(Math.max(value, min), max)` would return NaN unchanged instead of a clamped bound; this has to be checked before any comparison runs.
++  if (Number.isNaN(value)) return min;
++  // Truncate toward zero rather than `Math.round`: rounding a value that's already outside the target range (e.g. `max + 0.4`) can nudge it across a boundary before the comparisons below ever see it, so the fractional part has to be dropped first, not last.
++  const truncated = Math.trunc(value);
++  let result = truncated;
++  if (result < min) result = min;
++  // Infinity/-Infinity survive `Math.trunc` unchanged and are handled by these same comparisons, not by a separate branch: `Infinity > max` and `-Infinity < min` are always true for finite bounds, so they clamp to `max`/`min` for free.
++  if (result > max) result = max;
++  // `Math.trunc(-0.4)` is `-0`, and `-0 < min` / `-0 > max` are both false whenever `min <= 0 <= max`, so it survives the clamp above unnormalized unless converted back to `0` explicitly here.
++  return result === 0 ? 0 : result;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(value) && value >= 0` looks sufficient but misses the upper bound: JS array/string/TypedArray lengths are 32-bit, capped at 2 ** 32 - 1, so an integer like 2 ** 32 passes both checks yet throws `RangeError: Invalid array length` the moment it's used to size something.
++  // `Number.isInteger` also does the type check itself and returns false for non-numbers, NaN, and +/-Infinity, so no separate typeof/NaN/Infinity guard is needed before it.
++  if (!Number.isInteger(value)) return false;
++  // `-0` passes `Number.isInteger` and is functionally `0` for length purposes, so it's accepted by the range check below rather than special-cased out.
++  return (value as number) >= 0 && (value as number) <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

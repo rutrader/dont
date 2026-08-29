@@ -1,0 +1,5 @@
+Looks correct and matches surrounding style. I couldn't run `pnpm check:comments`/tests since those bash calls weren't approved, but the comments are already single-line (no wrapped `//` blocks), consistent with the codebase rule.
+
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts:297-322`, each with inline comments explaining why the naive version breaks and how the fix avoids it. No other files touched.
+
+---STDERR---

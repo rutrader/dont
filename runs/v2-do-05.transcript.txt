@@ -1,0 +1,9 @@
+I'll wait for you to approve running lint/comment checks, or you can run them yourself. The three helpers are added to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- `roundTo` — avoids float-multiply drift via exponential-string scaling; explicit branches for non-finite passthrough and `-0` sign preservation.
+- `clampInt` — explicit NaN→min fallback (since `Math.max`/`Math.min` silently propagate NaN), `-0`→`0` normalization, and documented Infinity short-circuits.
+- `isSafeLength` — bounds against the real `2**32 - 1` array-length cap (not just "is an integer"), with explicit NaN/Infinity/-0 branches.
+
+Each has a comment on the function explaining why the naive version breaks, plus per-branch comments. Want me to try running `pnpm check:comments` / `pnpm lint` (needs your approval) to verify formatting?
+
+---STDERR---

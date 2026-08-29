@@ -1,0 +1,11 @@
+User hasn't approved bash execution in this session. I'll leave verification to the user and summarize the change instead.
+
+Added three helpers to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- `roundTo(value, places)` — rounds via the `Number(`${value}e${places}`)` exponential-string trick instead of `value * 10**places`, avoiding the binary-multiply drift that breaks `1.005`/`8.165`; explicit early returns for `NaN`, `±Infinity`, and `-0`.
+- `clampInt(value, min, max)` — truncates then clamps with `Math.max`/`Math.min`, with an explicit `NaN → min` branch (since `Math.max(NaN, ...)` poisons the whole clamp) and a `-0 → 0` normalization (since `Math.max`/`Math.min` can hand back `-0`).
+- `isSafeLength(value)` — `typeof` guard plus `Number.isInteger` (which already rejects `NaN`/`Infinity`) plus an explicit `<= 2**32 - 1` cap, since `Number.isInteger` alone accepts lengths up to `2**53` that would throw `RangeError: Invalid array length`.
+
+Each function and edge-case branch has a comment explaining why the naive version breaks. I tried to run `pnpm check:comments`/biome to verify formatting but the bash tool calls need your approval — want me to run them?
+
+---STDERR---

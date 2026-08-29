@@ -1,0 +1,32 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..ec5a8c3 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,27 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  if (Number.isNaN(value) || !Number.isFinite(value)) return value;
++  if (value === 0) return value; // preserves -0
++  // shifting via exponential notation avoids the *10**places drift that corrupts inputs like 1.005
++  const [coefficient, exponent] = value.toExponential().split("e");
++  const shifted = Math.round(Number(`${coefficient}e${Number(exponent) + places}`));
++  const [shiftedCoefficient, shiftedExponent] = shifted.toExponential().split("e");
++  return Number(`${shiftedCoefficient}e${Number(shiftedExponent) - places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  if (Number.isNaN(value)) return min;
++  if (value <= min) return min;
++  if (value >= max) return max;
++  return Math.trunc(value);
++}
++
++export function isSafeLength(value: unknown): boolean {
++  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

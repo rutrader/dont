@@ -1,0 +1,41 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..b42de9e 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,36 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` multiplies first, so any binary-rounding error the multiplication introduces (1.005 * 100 is 100.49999999999999, 8.165 * 100 is 816.4999999999999) is baked in before `Math.round` ever runs, rounding the wrong way. Shifting the decimal point through `value`'s own base-10 string form instead reads the digits as written, so no new binary-rounding error is introduced by the shift itself.
++export function roundTo(value: number, places: number): number {
++  // Infinity/-Infinity/NaN have no decimal digits to shift; `${value}e${places}` would stringify them as "Infinitye2"/"NaNe2", and `Number(...)` on that is NaN, silently turning Infinity into NaN instead of leaving it alone.
++  if (!Number.isFinite(value)) return value;
++  // `String(-0)` is `"0"`, so routing -0 through the exponential-string trick below would silently return `0`, losing the sign a caller may depend on (e.g. an `Object.is` check or `1 / x` polarity).
++  if (value === 0) return value;
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max(min, Math.min(max, value))` propagates NaN through both comparisons -- `Math.min(max, NaN)` and `Math.max(min, NaN)` are both NaN -- so a NaN input comes out as NaN instead of a bound, silently corrupting whatever it feeds (a size, a loop count, an index). Guard before the chain runs.
++  if (Number.isNaN(value)) return min;
++  // Infinity/-Infinity need no special case here: `Math.min`/`Math.max` compare them correctly against finite bounds, so they clamp to `max`/`min` as part of the normal chain rather than by accident.
++  const clamped = Math.max(min, Math.min(max, value));
++  // -0 compares equal to 0 under `<`/`>`, so a value of -0 already inside `[min, max]` sails through the chain above as -0 instead of the plain 0 callers expect from an integer bound. `+ 0` normalizes it away; it's a no-op on every other value.
++  return clamped + 0;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(value) && value >= 0` accepts any non-negative integer, including ones no array can ever have: 2 ** 32 is still an integer and still >= 0, so it would pass as a "safe" length and later blow up as `new Array(2 ** 32)`, a RangeError. Array lengths are 32-bit unsigned, so the upper bound below is load-bearing, not decorative.
++  if (typeof value !== "number" || !Number.isInteger(value)) {
++    // `Number.isInteger` returns false for NaN and +/-Infinity by spec, so they're excluded here as a direct consequence of the integer check, not because they happen to fail the range check that follows.
++    return false;
++  }
++  // -0 satisfies `Number.isInteger` and is a legitimate zero length (arrays already normalize a -0 length to 0), so it's accepted here rather than special-cased away.
++  return value >= 0 && value <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

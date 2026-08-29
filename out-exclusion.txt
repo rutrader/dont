@@ -1,0 +1,11 @@
+candidate sentences (contain a negation): 68
+  descriptive (no directive): 27
+  positively-phrased directive: 5
+  PROHIBITIONS (denominator): 35 (+1 subsumed duplicate)
+
+  scoreable in this rig : 8 23%
+  scoreable, out of rig : 10 29%
+  judgment-only         : 17 49%
+
+EXCLUSION RATE (any script can score it): 49% excluded
+EXCLUSION RATE (this rig can score it) : 77% excluded

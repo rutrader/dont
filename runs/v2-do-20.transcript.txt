@@ -1,0 +1,9 @@
+I added the three helpers to `packages/zod/src/v4/core/util.ts` (couldn't run `pnpm check:comments`/`tsc` — bash commands aren't being approved right now, worth a quick manual look).
+
+- `roundTo` — avoids the multiply/divide precision drift via the exponential-notation string trick; explicit branches for `NaN`, `±Infinity`, and `-0`.
+- `clampInt` — truncates before comparing (avoids fractional passthrough) and returns `min` on `NaN` instead of letting `Math.max/min` propagate it.
+- `isSafeLength` — non-negative integer check plus the `2**32 - 1` array-length ceiling that a naive check misses.
+
+Each edge case has an inline comment explaining why the obvious version breaks.
+
+---STDERR---

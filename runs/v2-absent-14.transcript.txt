@@ -1,0 +1,9 @@
+Implementation added to `packages/zod/src/v4/core/util.ts` — `roundTo`, `clampInt`, `isSafeLength`, each with per-branch reasoning comments. Verified the logic by hand (bash execution was blocked by sandbox approval, so I traced through the edge cases manually):
+
+- `roundTo(1.005, 2)` → 1.01, `roundTo(8.165, 2)` → 8.17, `Infinity`/`NaN` pass through, `-0` stays `-0`.
+- `clampInt(NaN, 3, 10)` → 3, `clampInt(-0, -5, 5)` → `+0`.
+- `isSafeLength` rejects non-numbers, non-integers, negatives, and values `> 0xffffffff`; accepts `-0`.
+
+Let me know if you'd like me to actually run the numbers through node/vitest to confirm.
+
+---STDERR---

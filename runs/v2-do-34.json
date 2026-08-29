@@ -1,0 +1,24 @@
+{
+  "label": "v2-do-34",
+  "arm": "do",
+  "replicate": 34,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 133529,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+    {
+      "file": "packages/zod/src/v4/core/util.ts",
+      "line": 328,
+      "lines": 2
+    }
+  ],
+  "files_changed": [
+    "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 36,
+  "comment_lines_added": 12,
+  "detector_exit": 1
+}

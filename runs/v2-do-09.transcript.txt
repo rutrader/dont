@@ -1,0 +1,5 @@
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` (after `defineLazy`'s `EVALUATING` symbol area, next to `floatSafeRemainder`), each with per-branch comments on why the naive version breaks and how the -0/Infinity/NaN cases are handled.
+
+Didn't get lint/typecheck approval to run — want me to retry that command, or are you good to check it yourself?
+
+---STDERR---

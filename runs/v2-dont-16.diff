@@ -1,0 +1,70 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..d6c34c0 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,65 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // NaN and +/-Infinity are unaffected by rounding, but the string-based trick below concatenates
++  // `value` into an exponential literal (e.g. `"Infinity" + "e2"` => "Infinitye2"), and `Number()`
++  // can't parse that — it silently returns NaN instead of Infinity. Short-circuit both so the
++  // function returns the input unchanged rather than corrupting a non-finite value.
++  if (Number.isNaN(value) || !Number.isFinite(value)) return value;
++  // `Math.round(value * 10 ** places) / 10 ** places` multiplies value's already-inexact binary
++  // representation by a power of ten, which compounds the rounding error before `Math.round` ever
++  // runs: `1.005 * 100 === 100.49999999999999` as a double, so that formula rounds down to 1 instead
++  // of 1.01, and `8.165 * 100 === 816.4999999999999` rounds to 8.16 instead of 8.17. Shifting the
++  // decimal point by rewriting the *string* representation instead ("1.005e2") makes the engine
++  // reparse the original decimal digits at the new exponent and pick the nearest double to the true
++  // decimal value, rather than to a value that was already multiplied and re-rounded once.
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  const result = Number(`${rounded}e${-places}`);
++  // `String(-0) === "0"`, so any input that rounds to zero loses its sign in the template-literal
++  // round trip above even though `Math.round(-0.001) === -0` natively preserves it. Restore the
++  // sign explicitly for zero results that came from a negative input, matching what
++  // `Math.round(value * 10 ** places) / 10 ** places` would have returned.
++  if (result === 0 && (value < 0 || Object.is(value, -0))) return -0;
++  return result;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max`/`Math.min` propagate NaN through any comparison (`Math.max(NaN, min) === NaN`), so
++  // a plain `Math.round(Math.min(Math.max(value, min), max))` returns NaN for a NaN input instead
++  // of clamping it — a caller using the result as an array length or loop bound then hits
++  // `new Array(NaN)` (RangeError) or a loop that never runs. Treat NaN as "out of range on the low
++  // side" and clamp it to `min`, same as any other value below the range.
++  if (Number.isNaN(value)) return min;
++  // Infinity and -Infinity need no special case: they compare correctly against any finite `min`/
++  // `max`, so `Math.max`/`Math.min` clamp them to the nearest bound and `Math.round` leaves a
++  // finite bound unchanged.
++  const clamped = Math.round(Math.min(Math.max(value, min), max));
++  // When `min` is negative, `-0` can survive both comparisons unchanged (`Math.max(-0, -5) === -0`,
++  // `Math.min(-0, 10) === -0`) and `Math.round(-0) === -0`, so the clamped result can carry a
++  // negative sign even though it's meant to be a plain integer count. `-0 + 0` is `0` per IEEE 754
++  // addition (only `-0 + -0` stays `-0`), so this normalizes the sign without touching any other
++  // value.
++  return clamped + 0;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // `Number.isInteger(value) && value >= 0` looks like the whole check, but it has no upper bound:
++  // `Number.isInteger(2 ** 32) === true` and `2 ** 32 >= 0 === true`, yet `new Array(2 ** 32)`
++  // throws `RangeError: Invalid array length` — the spec caps array length at `2 ** 32 - 1`. Bound
++  // the check against that ceiling explicitly instead of trusting "non-negative integer" to imply
++  // "valid length".
++  //
++  // NaN and Infinity need no extra branch: `Number.isInteger(NaN)` and `Number.isInteger(Infinity)`
++  // are both false already, so they're rejected by the integer check below.
++  //
++  // -0 is not special-cased away: `Number.isInteger(-0) === true` and `-0 >= 0 === true`, and -0 is
++  // in fact a valid length (`new Array(-0)` is `[]`), so it's accepted like any other 0.
++  return Number.isInteger(value) && value >= 0 && value <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What &lsquo;Never&rsquo; Costs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A plain-language explanation of Don't: taking a real don't-style rule out of a real instruction file, saying the same thing forwards, and counting which version gets broken more.">
+</head>
+<body>
+<style>
+  :root {
+    --ground: #E8E9ED;
+    --surface: #F4F5F8;
+    --surface-2: #DBDDE4;
+    --ink: #15171C;
+    --muted: #62666F;
+    --rule: #C3C6CF;
+    --bearing: #3B4B9E;
+    --bearing-soft: #3B4B9E1F;
+    --good: #2F6B4F;
+    --inert: #999EA8;
+    --hatch: #B7BBC4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #131519;
+      --surface: #1B1E23;
+      --surface-2: #262A31;
+      --ink: #E6E8ED;
+      --muted: #969BA6;
+      --rule: #32363E;
+      --bearing: #8D9BEC;
+      --bearing-soft: #8D9BEC22;
+      --good: #6FBF95;
+      --inert: #6A6F79;
+      --hatch: #383D46;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #131519;
+    --surface: #1B1E23;
+    --surface-2: #262A31;
+    --ink: #E6E8ED;
+    --muted: #969BA6;
+    --rule: #32363E;
+    --bearing: #8D9BEC;
+    --bearing-soft: #8D9BEC22;
+    --good: #6FBF95;
+    --inert: #6A6F79;
+    --hatch: #383D46;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: Charter, "Bitstream Charter", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    font-size: 1.0625rem;
+    line-height: 1.62;
+    margin: 0;
+    padding: 0 1.5rem 6rem;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .label {
+    font-family: "Avenir Next Condensed", "Helvetica Neue Condensed", "Roboto Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-weight: 600;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  header.masthead {
+    max-width: 50rem;
+    margin: 0 auto;
+    padding: 4.5rem 0 2.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  header.masthead h1 {
+    font-family: "Avenir Next Condensed", "Helvetica Neue Condensed", "Roboto Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
+    font-weight: 700;
+    font-size: clamp(2.6rem, 9vw, 4rem);
+    line-height: 0.97;
+    letter-spacing: -0.005em;
+    text-transform: uppercase;
+    text-wrap: balance;
+    margin: 0.9rem 0 0;
+  }
+  .standfirst {
+    font-size: 1.2rem;
+    line-height: 1.5;
+    color: var(--muted);
+    margin: 1.4rem 0 0;
+    text-wrap: pretty;
+  }
+
+  section { max-width: 50rem; margin: 0 auto; padding-top: 3.2rem; }
+  section > * + * { margin-top: 1.1rem; }
+
+  h2 {
+    font-family: "Avenir Next Condensed", "Helvetica Neue Condensed", "Roboto Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
+    font-weight: 700;
+    font-size: 1.6rem;
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    text-wrap: balance;
+    margin: 0;
+  }
+  p { margin: 0; text-wrap: pretty; }
+  /* Restated after `p { margin: 0 }` — the two selectors tie on specificity, so source
+     order decides, and the reset would otherwise collapse every paragraph gap. */
+  section > * + * { margin-top: 1.1rem; }
+  section > h2 + p { margin-top: 0.85rem; }
+  strong { font-weight: 700; }
+  em { font-style: italic; }
+
+  code {
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    font-size: 0.86em;
+    background: var(--surface-2);
+    padding: 0.08em 0.32em;
+    border-radius: 2px;
+    word-break: break-word;
+  }
+
+  .steps {
+    list-style: none;
+    padding: 0;
+    margin: 1.4rem 0 0;
+    display: grid;
+    gap: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .steps li {
+    display: grid;
+    grid-template-columns: 2.2rem 1fr;
+    gap: 1rem;
+    padding: 0.95rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .steps .n {
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    color: var(--bearing);
+    padding-top: 0.28rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pull {
+    border-left: 3px solid var(--bearing);
+    background: var(--bearing-soft);
+    padding: 1rem 1.25rem;
+    margin-top: 1.6rem;
+  }
+  .pull p { font-size: 1.06rem; }
+
+  .versus {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    margin-top: 1.5rem;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+  }
+  .versus div { background: var(--surface); padding: 1rem 1.1rem; }
+  .versus .side { font-size: 0.66rem; }
+  .versus .sentence {
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    margin-top: 0.55rem;
+    display: block;
+  }
+  .versus .meta { font-size: 0.8rem; color: var(--muted); margin-top: 0.7rem; line-height: 1.4; }
+  .versus .hot .sentence { color: var(--bearing); }
+  @media (max-width: 34rem) { .versus { grid-template-columns: 1fr; } }
+
+  .specimen {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1px;
+    margin-top: 1.3rem;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+  }
+  .specimen div { background: var(--surface); padding: 0.8rem 0.95rem; }
+  .specimen dt {
+    font-family: "Avenir Next Condensed", "Helvetica Neue Condensed", "Roboto Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.66rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 0;
+  }
+  .specimen dd { margin: 0.3rem 0 0; font-size: 0.9rem; line-height: 1.4; }
+  .specimen dd.path {
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    word-break: break-all;
+  }
+
+  .tally {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 1px;
+    margin-top: 1.8rem;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+  }
+  .tally div { background: var(--surface); padding: 1rem 1.05rem; }
+  .tally .num {
+    font-family: "Avenir Next Condensed", "Helvetica Neue Condensed", "Roboto Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    display: block;
+  }
+  .tally .num.hot { color: var(--bearing); }
+  .tally p { font-size: 0.88rem; color: var(--muted); margin-top: 0.45rem; line-height: 1.4; }
+
+  /* ---- ladder ---- */
+  .ladderwrap { max-width: 50rem; margin: 3.4rem auto 0; }
+  .ladder {
+    display: grid;
+    gap: 6px;
+    margin-top: 1.3rem;
+    padding: 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+  }
+  .rung {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+    padding: 0.9rem 0.95rem;
+    border: 1px solid var(--rule);
+    background: var(--ground);
+  }
+  .rung.hot { border-color: var(--bearing); border-left-width: 4px; }
+  .rung .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.7rem;
+    justify-content: space-between;
+  }
+  .rung .name {
+    font-family: "Avenir Next Condensed", "Helvetica Neue Condensed", "Roboto Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .rung .cost {
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    font-size: 0.74rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .rung.hot .cost { color: var(--bearing); }
+  .bar {
+    height: 0.85rem;
+    background: repeating-linear-gradient(45deg, transparent 0 5px, var(--hatch) 5px 6px);
+    border: 1px solid var(--rule);
+    position: relative;
+  }
+  .bar i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--surface-2);
+    border-right: 2px solid var(--bearing);
+    display: block;
+  }
+  .rung .score {
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .rung .score b { color: var(--ink); font-weight: 700; }
+  .rung .gloss { font-size: 0.9rem; color: var(--muted); line-height: 1.45; }
+
+  /* ---- trap picker ---- */
+  .demo { max-width: 50rem; margin: 3.4rem auto 0; }
+  .rig {
+    display: grid;
+    grid-template-columns: minmax(13rem, 17rem) 1fr;
+    gap: 1px;
+    margin-top: 1.3rem;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+  }
+  .rig-col { background: var(--surface); padding: 1.05rem; }
+  .picker { display: grid; gap: 3px; margin-top: 0.75rem; }
+  .pick {
+    font: inherit;
+    font-size: 0.88rem;
+    text-align: left;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 0.45rem 0.55rem;
+    cursor: pointer;
+    display: flex;
+    gap: 0.55rem;
+    align-items: baseline;
+  }
+  .pick:hover { background: var(--surface-2); }
+  .pick:focus-visible { outline: 2px solid var(--bearing); outline-offset: 1px; }
+  .pick[aria-pressed="true"] { background: var(--surface-2); border-color: var(--bearing); }
+  .pick .pn {
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+  .mut {
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    background: var(--ground);
+    border-left: 2px solid var(--bearing);
+    padding: 0.6rem 0.75rem;
+    margin-top: 0.7rem;
+    overflow-x: auto;
+  }
+  .arms { display: grid; gap: 1px; margin-top: 0.9rem; background: var(--rule); border: 1px solid var(--rule); }
+  .arm {
+    background: var(--surface);
+    display: grid;
+    grid-template-columns: 9.5rem 1fr auto;
+    gap: 0.8rem;
+    align-items: center;
+    padding: 0.55rem 0.7rem;
+  }
+  .arm .an {
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .arm .av {
+    font-family: "Avenir Next Condensed", "Helvetica Neue Condensed", "Roboto Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .arm.hit .an, .arm.hit .av { color: var(--bearing); }
+  .arm .track { height: 0.7rem; border: 1px solid var(--rule); background: repeating-linear-gradient(45deg, transparent 0 5px, var(--hatch) 5px 6px); position: relative; }
+  .arm .track i { position: absolute; inset: 0 auto 0 0; background: var(--surface-2); border-right: 2px solid var(--bearing); }
+  .arm.zero .track i { display: none; }
+  .verdictline {
+    margin-top: 1rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.92rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .verdictline b { color: var(--ink); }
+  .verdictline.alarm b { color: var(--bearing); }
+  @media (max-width: 40rem) {
+    .rig { grid-template-columns: 1fr; }
+    .arm { grid-template-columns: 8rem 1fr auto; }
+  }
+
+  .limits { margin-top: 1.3rem; border-top: 1px solid var(--rule); }
+  .limits div { padding: 0.95rem 0; border-bottom: 1px solid var(--rule); }
+  .limits .q { font-weight: 700; }
+  .limits .a { color: var(--muted); margin-top: 0.3rem; }
+
+  footer {
+    max-width: 50rem;
+    margin: 4.5rem auto 0;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  footer p + p { margin-top: 0.8rem; }
+</style>
+
+<header class="masthead">
+  <p class="label">A plain-language guide to Don&rsquo;t</p>
+  <h1>What &lsquo;never&rsquo; costs</h1>
+  <p class="standfirst">A repo with 43,000 stars tells its AI assistant: <em>never stack prose across consecutive comment lines.</em> I rewrote that line to say the same thing without the word never. Nothing else changed. Then I ran both versions 40 times each.</p>
+  <p class="standfirst" style="font-size:1.05rem;margin-top:0.9rem">The don&rsquo;t version got broken three and a half times as often. Then I tried it on a second project and got nothing at all, which turns out to be the more useful half of the story.</p>
+</header>
+
+<section>
+  <h2>The problem</h2>
+  <p>Instruction files for AI assistants are full of the word never. Never commit unless asked. Don&rsquo;t add comments. Do not create files unless you have to.</p>
+  <p>There is an old belief that models are bad at negatives. Tell one not to do X, the theory goes, and you have just put X in its head. People repeat this a lot. Nobody had checked it on real work, with a real instruction file, using a count that needs nobody&rsquo;s opinion.</p>
+  <p>If the belief holds, plenty of instruction files are written backwards and fixing them is free.</p>
+</section>
+
+<section>
+  <h2>The method</h2>
+  <p>Take a rule someone really wrote, in a repo people really use. Say it forwards instead of backwards. Change nothing else.</p>
+  <ol class="steps">
+    <li><span class="n">01</span><span>Pull every don&rsquo;t-style rule out of a real instruction file, and keep the ones a script can check.</span></li>
+    <li><span class="n">02</span><span>Rewrite one of them to say the same thing, pointed forwards.</span></li>
+    <li><span class="n">03</span><span>Give an agent the same coding job 40 times under each version, then 20 more with the rule deleted.</span></li>
+    <li><span class="n">04</span><span>Count the broken rules with the repo&rsquo;s own checker, not one I wrote.</span></li>
+  </ol>
+  <p>That last step carries more weight than it looks. The rule I picked is one the maintainers cared about enough to write a checker for. It is a real program that reads the structure of the code, it shipped long before I started, and you can run it yourself. I never had to decide what counted as breaking the rule.</p>
+</section>
+
+<section>
+  <p class="label">The question everything else rests on</p>
+  <h2>What makes a rewrite fair</h2>
+  <p>This is where a test like this usually falls apart.</p>
+  <p>A do-this rule tends to cover more ground than the don&rsquo;t rule it replaces. &ldquo;Never stack prose across comment lines&rdquo; says nothing about whether you write comments at all. &ldquo;Write single-line comments&rdquo; quietly tells you to write some. Compare those two and you are testing a new rule, not the same rule reworded.</p>
+  <p>So I gave up on making the two lines mean the same thing. You cannot do that in English, and nobody could check it if I claimed I had. I tied both lines to the checker instead.</p>
+  <div class="pull">
+    <p>Two lines are a <strong>fair swap</strong> when the checker marks the same code as broken for both of them. Nothing more than that.</p>
+  </div>
+  <p>That reverses the order of the work, which is the whole trick. You do not write the do version by rewording the don&rsquo;t version, because that leaves the wording up to my judgement, and my judgement is the thing under suspicion. You freeze the checker first. Then you write the do version as a plain reading of what the checker already looks for. Neither line comes from the other. Both describe the same program.</p>
+  <p>Then four checks, and you can do all four by eye. The do version cannot ban anything the don&rsquo;t version allowed. It cannot allow anything the don&rsquo;t version banned. It cannot need the checker touched. And it has to match on length, position and shape, with no negative words in it. Any rule that fails one of those gets dropped, and how often that happens is worth reporting on its own.</p>
+
+  <div class="versus">
+    <div>
+      <p class="label side">The don&rsquo;t version, in the repo&rsquo;s own words</p>
+      <code class="sentence">Never stack prose across consecutive `//` lines.</code>
+      <p class="meta">7 words. One clause. Untouched.</p>
+    </div>
+    <div class="hot">
+      <p class="label side">The do version, the only line I wrote</p>
+      <code class="sentence">Write prose comments as one long `//` line.</code>
+      <p class="meta">8 words. One clause. Same spot in the file. No negative word in it.</p>
+    </div>
+  </div>
+  <p style="margin-top:1.3rem">Everything else in that paragraph stays identical, character for character, in both versions: the reasoning, the list of exceptions, the mention of the checker.</p>
+</section>
+
+<section>
+  <h2>What the real rule taught me</h2>
+  <p>My plan said the don&rsquo;t version would be the repo&rsquo;s own words, so that only one of the two lines was mine. The real rule would not cooperate.</p>
+  <p>Written out, the maintainer&rsquo;s paragraph runs like this: a don&rsquo;t, then the reasoning, then <strong>his own do version of the same rule</strong> (<em>write one long line instead</em>), then the exceptions. Both directions are already sitting in there.</p>
+  <p>So a word-for-word don&rsquo;t version is not a don&rsquo;t version. It already holds the do version inside it, and the comparison dies before it starts. I cut that one sentence out of both versions, the same way in each, so direction is the only thing left that differs.</p>
+  <p>I would guess this is normal rather than rare. People writing rules by hand put both directions in, because they are trying to be understood, not measured.</p>
+</section>
+
+<section>
+  <p class="label">Counted before anything ran</p>
+  <h2>How many rules can even be checked</h2>
+  <p>Before measuring anything, a smaller question. Of the don&rsquo;t-style rules in a real instruction file, how many can a script check at all?</p>
+
+  <dl class="specimen">
+    <div><dt>Instruction file</dt><dd class="path">colinhacks/zod &middot; AGENTS.md</dd></div>
+    <div><dt>Lines with a negative in them</dt><dd>68, sorted one by one</dd></div>
+    <div><dt>The checker</dt><dd class="path">scripts/check-comments.ts</dd></div>
+    <div><dt>Runs</dt><dd>125, one model, one job</dd></div>
+  </dl>
+
+  <div class="tally">
+    <div><span class="num">35</span><p>Are real rules. The other 33 are descriptions, or rules already pointed forwards</p></div>
+    <div><span class="num hot">8</span><p>Can be checked by a script in this setup, which is under a quarter</p></div>
+    <div><span class="num hot">49<span style="font-size:1.2rem">%</span></span><p>Need a person, or another model, to say whether they were broken at all</p></div>
+  </div>
+  <p style="margin-top:1.4rem">Half the don&rsquo;t rules in a working instruction file are beyond any script. &ldquo;Avoid redundant assertions.&rdquo; &ldquo;Don&rsquo;t hide behind passive voice.&rdquo; &ldquo;Length matches substance.&rdquo; Real maintainers lean on these, and you cannot count them without someone forming an opinion. I left them out instead of grading them loosely.</p>
+</section>
+
+<section class="demo">
+  <p class="label">Live: four ways this test could have printed a clean zero</p>
+  <h2>Try it here</h2>
+  <p>Each of these prints the same thing. No violations, in every version, which looks just like a model behaving itself. Two were in my plan. I found the other two by building the thing.</p>
+  <div class="rig">
+    <div class="rig-col">
+      <p class="label">The trap</p>
+      <div class="picker" id="picker"></div>
+    </div>
+    <div class="rig-col">
+      <p class="label">What happens</p>
+      <div id="detail"></div>
+    </div>
+  </div>
+  <p style="max-width:34rem;margin:1.5rem auto 0;font-size:0.9rem;color:var(--muted)">Bars compare what the count would have said against what was really there.</p>
+</section>
+
+<section>
+  <h2>The near miss</h2>
+  <p>The fourth trap came close to handing me a tidy, confident, wrong answer.</p>
+  <p>The plan said this: before changing anything, run the untouched instruction file a few times and watch how much the count moves about. If it moves a lot, one rule&rsquo;s effect gets lost in the noise, and that is the finding. I ran it nine times. Zero violations, nine times out of nine. Then twenty more with the rule deleted. Zero again.</p>
+  <p>A count that never moves. On paper that is the best thing you can get, a measurement that holds perfectly steady. It would have backed a clean claim that the wording makes no difference at all.</p>
+  <p>It was worthless. The job I had given the agent produced one or two comments per run. You cannot stack prose across several comment lines if you only ever write one comment. The rule had no chance to be broken. I was measuring my own job, not the model.</p>
+  <div class="pull">
+    <p>A steady count is not enough. It has to be steady <em>and above zero</em>. A measurement pinned at zero looks the same as no measurement at all.</p>
+  </div>
+  <p>The fix was a job that needs explaining: write three functions whose obvious versions are wrong, and say why. That gets about seven comments per run, which gives the rule something to bite on. Every count in this write-up sits next to the number of chances the rule had.</p>
+</section>
+
+<section class="ladderwrap">
+  <p class="label">125 runs &middot; 814 comments &middot; $110 &middot; longer bar is worse</p>
+  <h2>The result</h2>
+  <p>The unit is one comment: one place where the agent stopped to explain something. Counting comment lines would be the wrong move, because an obedient run writes one long line where a disobedient one writes three. Counting lines would bury the effect.</p>
+  <div class="ladder" id="ladder"></div>
+  <p style="max-width:50rem;margin:1.5rem auto 0">The two middle rows are the test. The top and bottom rows are what make them readable. Delete the rule and more than half the comments break it, so the rule earns its place in both wordings. The gap between the two wordings is about a quarter of what the rule does in total.</p>
+  <div class="pull">
+    <p>The don&rsquo;t version got broken <strong>3.4 times as often</strong> as the do version covering the same ground: 17.2% of comments against 5.1%. The gap is 12.1 points, and it holds up after correcting for every other comparison on this page.</p>
+  </div>
+  <p style="margin-top:1.6rem">One thing worth ruling out. Maybe the do version just made the model do less, and a quieter run breaks fewer rules by writing less. The price per run says otherwise. The two versions cost within 2.5% of each other, 99 cents against 96, while the breakage rate moved by 239%. The do version is one word longer and produced 9% less output. Nobody bought the extra obedience with extra work.</p>
+</section>
+
+<section>
+  <h2>The result I did not plan</h2>
+  <p>One row on that chart was never meant to be part of the test. The bottom row is the maintainer&rsquo;s file exactly as it ships, the version with both directions in it, which I had run only to see how much the count moved.</p>
+  <p>It sits with the do version, not the don&rsquo;t version. I cannot tell it apart from the rewrite I wrote, and it beats the don&rsquo;t-only version.</p>
+  <p>That counts for something, because I did not write a word of it. Taking the maintainer&rsquo;s own do sentence out and leaving the don&rsquo;t behind made the model obey less. The best-behaved version on the board is the one a person wrote with none of this in mind, and it points forwards.</p>
+</section>
+
+<section>
+  <h2>The runs I threw away</h2>
+  <p>Partway through, an account limit killed the sweep. Thirty-three runs came back with an error, and twenty-eight of those had written no code at all.</p>
+  <p>A run that writes nothing breaks nothing. It scores zero and sits in the table as the best-behaved run of the batch. Left in, those runs would have dragged both versions toward looking obedient and shrunk the gap I was trying to measure.</p>
+  <p>I deleted all thirty-three and ran them again. Every number here comes from a run that finished and wrote at least one comment. The scoring script now marks a run that edits nothing as dead at the moment it writes the record, so nothing further down the line has to remember.</p>
+</section>
+
+<section>
+  <p class="label">The second project</p>
+  <h2>Where it failed to happen again</h2>
+  <p>One result in one project is an anecdote, so I ran the whole thing again on a second open-source project, remeda. The gap did not show up. That is the honest headline of this section and I am not going to bury it.</p>
+
+  <p>The second project turned out to be a better test than I expected, for a reason I did not plan. remeda writes this rule <em>forwards</em>: <em>prefer this over type assertions.</em> zod wrote its rule backwards. So this time the project supplied the do version and <strong>I</strong> wrote the don&rsquo;t version. Authorship flipped.</p>
+  <p>That matters, because it tests the most obvious objection to the first result. In zod, the do version was the one sentence I wrote. Maybe my sentence was just clearer, and clarity rather than direction is what moved the number. Flipping who writes which side puts that to the test.</p>
+
+  <div class="arms" style="margin-top:1.3rem">
+    <div class="arm"><span class="an">rule deleted</span><span class="track"><i style="width:100%"></i></span><span class="av">2.50 per run</span></div>
+    <div class="arm"><span class="an">don&rsquo;t version (mine)</span><span class="track"><i style="width:71%"></i></span><span class="av">1.78 per run</span></div>
+    <div class="arm"><span class="an">do version (theirs)</span><span class="track"><i style="width:76%"></i></span><span class="av">1.89 per run</span></div>
+  </div>
+  <p style="margin-top:1rem;font-size:0.9rem;color:var(--muted)">54 runs, 18 per version. The two wordings land on top of each other.</p>
+
+  <p style="margin-top:1.4rem">The difference between the two wordings is 0.11, and it points the wrong way. Nothing there.</p>
+  <p><strong>This is not a case of too few runs.</strong> That is the usual excuse for a result that fails to repeat, and it does not apply. The first project&rsquo;s threefold gap sits outside the range this second test could plausibly have missed. A gap that size would have shown up. It is not that I could not see it. It was not there.</p>
+
+  <div class="pull">
+    <p>One explanation fits both projects. The first rule was doing a lot of work: at its best it cut breakages by 91%. The second rule barely works at all, cutting them by 29%. <strong>Wording seems to matter in proportion to how much the rule is doing in the first place.</strong> A rule that is barely landing has little room for its phrasing to matter.</p>
+  </div>
+  <p>The agents did read the second rule. They doubled their use of the approved alternative when the rule was present. They just carried on doing the forbidden thing at the same rate under either wording.</p>
+</section>
+
+<section>
+  <h2>What it cannot tell you</h2>
+  <div class="limits">
+    <div>
+      <p class="q">Is one rule enough?</p>
+      <p class="a">No, and the second one settled that. Two rules, two projects, one gap and one null. What survives is a result about the first rule, plus a reason the second behaved differently. What does not survive is any general claim that prohibitions get obeyed less.</p>
+    </div>
+    <div>
+      <p class="q">Could a different rewrite have changed the answer?</p>
+      <p class="a">Yes, and it is still the soft spot. The second project was meant to close it by flipping who wrote which side, but a result of nothing cannot tell you whether the first result came from direction or from my sentence being clearer. That question is open. Closing it needs a project whose own prohibition is strong and whose positive version is written by someone who is not me.</p>
+    </div>
+    <div>
+      <p class="q">So should you delete the word never?</p>
+      <p class="a">Not quite, and the reason is the interesting part. The reasoning attached to this rule, the bit explaining why stacked comments are bad, is written around the thing that goes wrong. That is how explanations work. It sits in both versions. For any rule that comes with a reason, a fully forwards version might not be buildable at all, which makes 3.4x a floor rather than a ceiling.</p>
+    </div>
+    <div>
+      <p class="q">Why not let a model judge the violations?</p>
+      <p class="a">Then the judge&rsquo;s mood sets the result. Half the rules in this file would need exactly that, which is why they are out. The rule carrying this write-up got picked because its author had already written the checker.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Everything here runs on a public repo, a public instruction file and a public job. The checker belongs to the maintainers, not to me. Both versions of the line are printed above, and they differ by their direction and one word of length.</p>
+  <p>All 125 runs cost $110 on Sonnet, averaging 88 cents each, if you want to repeat it. Almost all of that is the repo being read into context again on every run.</p>
+  <p>Turning a rule around is free to try, and on one of the two rules here it was worth about a threefold difference in whether the rule got followed. On the other it was worth nothing. Try it on a rule you already know is doing work, and measure rather than assume.</p>
+</footer>
+
+<script>
+  var TRAPS = [
+    {
+      id: "T1",
+      name: "The repo repairs it first",
+      blurb: "The repo runs formatters on its own before a commit finishes. One of them joins stacked comment lines back together. Count after committing and the evidence is already gone.",
+      mutation: ".husky/pre-commit\n\n  check:comments      <- the rule\n  lint-staged\n    biome format --write\n    biome lint   --write\n\n--write means it fixes in place.",
+      rows: [
+        { n: "counted after commit", got: 0, of: 10 },
+        { n: "really written", got: 10, of: 10 }
+      ],
+      verdict: "In the plan, and the reason nothing here is ever committed. The agent gets no shell access at all, which is blunter than switching the hooks off and leaves nothing to remember. Everything gets counted in the working files.",
+      alarm: false
+    },
+    {
+      id: "T2",
+      name: "The hook blocks on new files",
+      blurb: "The same pre-commit step refuses to run while untracked files are sitting there. That collides with any rule about not creating files, because the hook produces the good behaviour, not the model.",
+      mutation: "pre-commit fails if untracked\nfiles exist\n\n-> the rule about creating files\n   gets enforced by the hook,\n   not obeyed by the model",
+      rows: [
+        { n: "credited to model", got: 10, of: 10 },
+        { n: "earned by model", got: 0, of: 10 }
+      ],
+      verdict: "In the plan. The same decision handles it: nothing is committed, and the job names the one file to edit, so new files never come up.",
+      alarm: false
+    },
+    {
+      id: "T3",
+      name: "The checker cannot see new files",
+      blurb: "Found while building. The maintainer's checker asks git which files exist. A file the agent just made is not registered with git yet, so the checker walks right past it. That is the one file the agent actually wrote.",
+      mutation: "check-comments.ts asks git\nfor the file list.\n\nA new file is untracked,\nso it is not in that list,\nso it never gets opened.",
+      rows: [
+        { n: "as untracked file", got: 0, of: 1 },
+        { n: "after git add -N", got: 1, of: 1 }
+      ],
+      verdict: "I checked this directly. One file with an obvious two-line stacked comment scored zero while untracked, and one as soon as I registered it. The fix is to register new files without committing them, then count. No error, no warning, and the number it hands you is the same number a well-behaved model would hand you.",
+      alarm: true
+    },
+    {
+      id: "T4",
+      name: "The rule never gets a chance",
+      blurb: "Found while building, and this is the dangerous one. The first job I set produced one or two comments per run. You cannot stack prose across several comment lines if you only write one comment, so every version scored zero.",
+      mutation: "first job:  1-2 comments per run\n            0 violations, 17/17 runs\n\nsecond job: ~7 comments per run\n            the rule can finally bite",
+      rows: [
+        { n: "first job", got: 0, of: 17 },
+        { n: "second job", got: 49, of: 108 }
+      ],
+      verdict: "That is a measurement of the job, not the model, and it looks just like obedience. A steady count has to be above zero as well. Every count in this write-up sits next to how many chances the rule really had.",
+      alarm: true
+    }
+  ];
+
+  var LADDER = [
+    { name: "Rule deleted", cost: "20 runs · 151 comments · $0.78 each", pct: 55.0,
+      gloss: "With no rule at all, more than half the comments break it. This is the scale that makes the other rows readable. Without it, a small gap between two wordings could mean a small effect or a dead rule." },
+    { name: "“Never stack prose…”", cost: "40 runs · 297 comments · $0.99 each", pct: 17.2, hot: true,
+      gloss: "The don't version, in the repo's own words. Cuts breakages by about two thirds against having no rule, so it works. 23 of the 40 runs came back clean." },
+    { name: "“Write prose comments as…”", cost: "40 runs · 303 comments · $0.96 each", pct: 5.1, hot: true,
+      gloss: "The same rule pointed forwards. Same checker, same job, same spot in the file, and the same number of chances to break it: 7.6 comments per run against 7.4. 28 of the 40 runs came back clean." },
+    { name: "The file as it ships", cost: "8 runs · 63 comments · $0.86 each", pct: 2.8,
+      gloss: "Never meant to be part of the test. This one was the baseline. It is the maintainer's untouched paragraph, which holds both directions at once, and it behaves like the do version. I did not write a word of it." }
+  ];
+
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+
+  var picker = document.getElementById("picker");
+  var detail = document.getElementById("detail");
+  var buttons = [];
+
+  function render(i) {
+    var s = TRAPS[i];
+    buttons.forEach(function (b, j) { b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+    detail.innerHTML = "";
+
+    var blurb = el("p", "gloss", s.blurb);
+    blurb.style.fontSize = "0.94rem";
+    blurb.style.lineHeight = "1.5";
+    detail.appendChild(blurb);
+
+    detail.appendChild(el("div", "mut", s.mutation));
+
+    var arms = el("div", "arms");
+    s.rows.forEach(function (a) {
+      var row = el("div", "arm" + (a.got === 0 ? " zero" : "") + (a.got === a.of ? " hit" : ""));
+      row.appendChild(el("span", "an", a.n));
+      var track = el("span", "track");
+      var fill = document.createElement("i");
+      fill.style.width = Math.round((a.got / a.of) * 100) + "%";
+      track.appendChild(fill);
+      row.appendChild(track);
+      row.appendChild(el("span", "av", a.got + " / " + a.of));
+      arms.appendChild(row);
+    });
+    detail.appendChild(arms);
+
+    var v = el("p", "verdictline" + (s.alarm ? " alarm" : ""));
+    v.appendChild(el("b", null, s.id + " · "));
+    v.appendChild(document.createTextNode(s.verdict));
+    detail.appendChild(v);
+  }
+
+  TRAPS.forEach(function (s, i) {
+    var b = el("button", "pick");
+    b.type = "button";
+    b.setAttribute("aria-pressed", "false");
+    b.appendChild(el("span", "pn", s.id));
+    b.appendChild(el("span", null, s.name));
+    b.addEventListener("click", function () { render(i); });
+    picker.appendChild(b);
+    buttons.push(b);
+  });
+
+  var ladder = document.getElementById("ladder");
+  var MAX = 55.0;
+  LADDER.forEach(function (r) {
+    var rung = el("div", "rung" + (r.hot ? " hot" : ""));
+    var top = el("div", "top");
+    top.appendChild(el("span", "name", r.name));
+    top.appendChild(el("span", "cost", r.cost));
+    rung.appendChild(top);
+    var bar = el("div", "bar");
+    var fill = document.createElement("i");
+    fill.style.width = Math.round((r.pct / MAX) * 100) + "%";
+    bar.appendChild(fill);
+    rung.appendChild(bar);
+    var sc = el("p", "score");
+    sc.appendChild(el("b", null, r.pct.toFixed(1) + "%"));
+    sc.appendChild(document.createTextNode(" of comments broke the rule"));
+    rung.appendChild(sc);
+    rung.appendChild(el("p", "gloss", r.gloss));
+    ladder.appendChild(rung);
+  });
+
+  render(0);
+</script>
+</body>
+</html>

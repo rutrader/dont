@@ -1,0 +1,36 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..043ddc0 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,31 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` looks exact but isn't — `value * 10 ** places` is itself a rounded double, so `1.005 * 100` is really `100.49999999999999` and rounds down to 100, turning 1.005 into 1 instead of 1.01; `toFixed` fails the same way since it operates on that same binary value, e.g. `(1.005).toFixed(2)` is "1.00". What round-trips exactly is `value`'s shortest decimal string (what `toExponential`/`toString` print, e.g. "1.005", not the true binary tail), so shifting that string's exponent by `places` and re-parsing lands on an exact value like 100.5 before `Math.round` ever runs.
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN have no decimal places to round
++  if (Object.is(value, -0)) return -0; // toExponential() prints "0e+0" for -0, silently dropping the sign
++  const [coefficient, exponent] = value.toExponential().split("e");
++  const shifted = Number(`${coefficient}e${Number(exponent) + places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max)` silently returns NaN when value is NaN, since every comparison against NaN is false, but callers of a "clamp" expect a value inside the range back, not NaN.
++  if (Number.isNaN(value)) return min; // NaN has no ordering, so there's no "closer" bound to pick
++  if (value <= min) return min; // also collapses -Infinity and -0-vs-positive-min here, before truncating
++  if (value >= max) return max; // also collapses +Infinity here — Math.trunc(Infinity) is Infinity, not a value in range
++  return Math.trunc(value); // safe now: value is finite and strictly between min and max
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(value) && value >= 0` accepts 2 ** 53, a valid integer but not a valid array/string length (the spec caps lengths at 2**32 - 1); `Number.isSafeInteger` alone lets safe integers past that length cap through, so both checks plus the explicit range are needed together.
++  if (typeof value !== "number") return false; // reject non-numbers instead of coercing them
++  if (!Number.isSafeInteger(value)) return false; // rejects NaN, +/-Infinity, floats, and unsafe integers
++  return value >= 0 && value <= 2 ** 32 - 1; // `-0 >= 0` is true, so -0 is intentionally accepted as length 0
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

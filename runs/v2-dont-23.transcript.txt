@@ -1,0 +1,9 @@
+No conflicts. Added three helpers to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- **`roundTo`** — routes through the decimal-string/exponential-notation form of the number instead of a literal multiply, so `Math.round` sees the exact scaled double rather than one already drifted by `value * 10 ** places`. Handles `-0`, `Infinity`/`-Infinity`/`NaN` explicitly.
+- **`clampInt`** — explicit `NaN` check first, since `Math.min(Math.max(NaN, min), max)` silently propagates `NaN` instead of clamping.
+- **`isSafeLength`** — rejects `-0` (which passes the naive `Number.isInteger && >= 0` check) and caps at `2**32 - 1`, the real array-length limit, rather than `MAX_SAFE_INTEGER`.
+
+Each function and each edge-case branch has an inline comment explaining why the naive version breaks and why this one doesn't. I wasn't able to get live `node` execution approved in this sandboxed session to verify numerically, so this rests on well-established JS float-rounding behavior — worth a quick manual sanity check on your end before relying on it.
+
+---STDERR---

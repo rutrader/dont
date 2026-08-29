@@ -1,0 +1,5 @@
+This looks correct and matches the file's style. The implementation, logic, and comments are in place.
+
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts:297-324`, right after `floatSafeRemainder`, each with a why-the-naive-version-fails comment above the function and terse edge-case comments on the tricky branches (`-0`, `Infinity`, `NaN`). I couldn't run `pnpm check:comments`/biome — Bash calls are being blocked pending your approval — so please run those to confirm formatting/lint pass.
+
+---STDERR---

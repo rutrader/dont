@@ -1,0 +1,64 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..f8824d5 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,59 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` multiplies before rounding, and that
++  // multiplication is itself an IEEE-754 rounding step: 1.005 * 100 is stored as
++  // 100.49999999999999, not 100.5, so Math.round sends it to 100 (1.00) instead of 101 (1.01);
++  // 8.165 * 100 lands on 816.4999999999999 for the same reason. Building the decimal string
++  // "1.005e2" and letting the number parser read it directly skips that intermediate
++  // multiplication — the parser produces the correctly-rounded double for the shifted decimal
++  // value in a single step instead of compounding two separate roundings.
++  //
++  // Infinity/-Infinity stringify to "Infinity", and "Infinitye2" does not parse back to a
++  // number (it's NaN), so they need an explicit pass-through before reaching that trick.
++  if (!Number.isFinite(value)) return value;
++  // `String(-0)` is "0" — the sign is dropped before the string ever reaches the exponent
++  // trick below, so -0 would silently become 0 without this explicit check.
++  if (Object.is(value, -0)) return -0;
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // Math.max(NaN, min) and Math.min(NaN, max) both evaluate to NaN, because every comparison
++  // against NaN is false — clamping "the larger of NaN and min" has no valid answer, so it
++  // degenerates to NaN instead of picking either bound. Checking Number.isNaN up front and
++  // returning `min` avoids computing a value that would just cascade into NaN.
++  if (Number.isNaN(value)) return min;
++  // Math.min/Math.max already clamp +-Infinity correctly (Infinity settles on max, -Infinity
++  // settles on min), so no separate branch is needed for those here.
++  const clamped = Math.min(Math.max(value, min), max);
++  const rounded = Math.round(clamped);
++  // Math.round(-0.4) is -0, and any clamped value strictly between min and 0 can round to -0
++  // even when the caller expects a plain non-negative integer (e.g. a length) — normalize so
++  // -0 never leaks out as a distinct value from 0.
++  return rounded === 0 ? 0 : rounded;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // Number.isInteger rejects non-numbers, NaN, and +-Infinity by spec without coercion, unlike
++  // `value % 1 === 0`, which is NaN (falsy, but for the wrong reason) for both NaN and Infinity
++  // and would coerce numeric strings if compared with `==` elsewhere. No separate typeof/NaN
++  // checks are needed on top of it.
++  if (!Number.isInteger(value)) return false;
++  // -0 passes Number.isInteger and `-0 >= 0` (JS treats -0 == 0 for comparisons), so it's
++  // accepted as length 0 here — correctly, since `new Array(-0)` is a valid empty array. That
++  // correctness rides on how `<` treats signed zero, which is why it's spelled out: don't
++  // "simplify" this into a check that rejects negative-looking numbers before ruling out -0.
++  if ((value as number) < 0) return false;
++  // Engines cap array length at 2**32 - 1. A bare `value >= 0` integer check has no upper
++  // bound and would accept e.g. 2**32 — an ordinary non-negative integer that nonetheless
++  // throws RangeError the moment it's used as an array length.
++  return (value as number) <= 0xffffffff;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

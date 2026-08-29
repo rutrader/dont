@@ -1,0 +1,37 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..ba41127 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,32 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// the maximum length any real array or string can have; ECMA-262 defines array length as a uint32, so 2**32 - 1 is the last value that isn't out of range.
++const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
++
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` multiplies first, so it inherits whatever binary rounding error `value` already carries: 1.005 is actually stored as 1.00499999999999989..., so `* 100` lands on 100.49999999999999 and rounds down to 100, silently returning 1 instead of 1.01. Going through the decimal string of `value` instead of its binary value sidesteps that, because the string is the shortest decimal that round-trips to the same double, i.e. the digits a human actually typed.
++  if (!Number.isFinite(value)) return value; // Infinity and NaN stringify to "Infinity"/"NaN", and appending an exponent to either ("Infinitye2") does not parse back to a number, so this must be handled before the string path runs, not left to fail into it.
++  if (Object.is(value, -0)) return -0; // `${-0}` stringifies to "0", so the exponent trick would silently launder -0 into 0; guard it explicitly so callers that rely on sign (e.g. formatting) don't lose it.
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  if (Number.isNaN(value)) return min; // NaN compares false against everything, so `Math.max(min, Math.min(max, value))` propagates NaN straight through instead of clamping it; this must be checked before either comparison runs.
++  if (value <= min) return min; // also catches -Infinity, and -0 whenever min is 0 or negative (-0 <= 0 is true), so neither needs its own branch.
++  if (value >= max) return max; // also catches +Infinity directly, so no separate Infinity branch is needed on this side either.
++  return Math.trunc(value); // value is strictly between min and max here, and truncating only ever shrinks its magnitude, so it can move value closer to zero but never push it past either bound.
++}
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  if (!Number.isInteger(value)) return false; // Number.isInteger already returns false for NaN and +/-Infinity, so both are rejected here without a dedicated check.
++  if (value < 0) return false; // -0 < 0 is false, so -0 falls through to the check below and is accepted - it's numerically 0, a valid length, not a case to special-case away.
++  return value <= MAX_ARRAY_LENGTH; // `Number.isInteger` alone accepts values like 2**32 as a whole number, but no real array or string can ever have that as its length - the spec caps it at 2**32 - 1.
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

@@ -1,0 +1,62 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..999e6c0 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,57 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` shifts the decimal point with a binary
++  // floating-point *multiply*, and that multiply can itself land short of the true value: 1.005 * 100
++  // is actually 100.49999999999999 in IEEE 754, so it rounds down to 100 (1.00) instead of 101 (1.01).
++  // Routing the shift through a string exponent instead ("1.005e2") makes the engine parse the decimal
++  // text "100.5" directly into the nearest double, which for these magnitudes is exact, so Math.round
++  // sees the value the caller actually meant.
++  if (Number.isNaN(value)) return Number.NaN;
++  // Infinity has no finite decimal representation to shift; `${Infinity}e${places}` stringifies to
++  // "Infinitye2", which Number() parses as NaN, silently turning "leave it alone" into "corrupt it".
++  if (!Number.isFinite(value)) return value;
++  // `String(-0)` is "0", not "-0" — the sign would be lost the moment it enters the string-shift
++  // pipeline below, so it has to be special-cased before any stringification happens.
++  if (Object.is(value, -0)) return -0;
++  const [coefficient, exponent] = `${value}`.split("e");
++  const shifted = Number(`${coefficient}e${exponent ? Number(exponent) + places : places}`);
++  const rounded = Math.round(shifted);
++  // Very large/small inputs already stringify in exponential form (e.g. "1e+21"); shifting them back
++  // down has to go through the same split/rebuild instead of assuming a plain decimal string.
++  const [roundedCoefficient, roundedExponent] = `${rounded}`.split("e");
++  return Number(`${roundedCoefficient}e${roundedExponent ? Number(roundedExponent) - places : -places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // Math.max(NaN, min) and Math.min(NaN, max) both return NaN, because every comparison against
++  // NaN is false — the "obvious" `Math.min(Math.max(value, min), max)` chain silently returns NaN
++  // for a NaN input instead of clamping it to a bound, so NaN has to be caught before it reaches them.
++  if (Number.isNaN(value)) return min;
++  const truncated = Math.trunc(value);
++  // Math.trunc(-0) stays -0, but -0 compares equal to 0 in every relational operator below, so it
++  // clamps identically to +0 without a dedicated branch — noted so it isn't "fixed" into one later.
++  // Infinity/-Infinity likewise need no special case: Math.trunc leaves them unchanged and the plain
++  // comparisons below correctly clamp them to max/min, unlike the NaN case above.
++  if (truncated < min) return min;
++  if (truncated > max) return max;
++  return truncated;
++}
++
++const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // Number.isInteger(NaN) and Number.isInteger(Infinity) are both false, so this one check also
++  // rules out NaN and +/-Infinity without needing separate branches for them.
++  if (!Number.isInteger(value)) return false;
++  // -0 passes `Number.isInteger(-0) && -0 >= 0` (relational operators treat -0 as equal to 0), so
++  // the "obviously correct" isInteger-plus-range check would wrongly call -0 a valid array length.
++  if (Object.is(value, -0)) return false;
++  return value >= 0 && value <= MAX_ARRAY_LENGTH;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

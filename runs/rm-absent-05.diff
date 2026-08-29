@@ -1,0 +1,41 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..04b09b8 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,36 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++// TODO: Replace with `value.isWellFormed()` once `String.prototype.isWellFormed`
++// is available in our supported runtime baseline (https://tc39.es/proposal-is-usv-string/).
++/**
++ * Checks whether `value` is a string containing at least one non-whitespace
++ * character.
++ */
++export const isNonEmptyString = (value: unknown): boolean =>
++  typeof value === "string" && value.trim() !== "";
++
++// TODO: Replace with `Math.clamp(index, 0, length - 1)` once the Math.clamp
++// proposal (https://github.com/tc39/proposal-math-clamp) ships in our
++// supported runtime baseline.
++/**
++ * Clamps `index` into the range `[0, length - 1]`, returning `0` when
++ * `length` is `0` or `index` is `NaN`.
++ */
++export const clampIndex = (index: number, length: number): number => {
++  if (length === 0 || Number.isNaN(index)) {
++    return 0;
++  }
++  return Math.min(Math.max(index, 0), length - 1);
++};
++
++// TODO: Drop this helper once a native SameValueZero equality function is
++// exposed on a built-in (e.g. `Object.is`-adjacent) in our supported runtime
++// baseline.
++/**
++ * SameValueZero equality: like `===`, but `NaN` equals `NaN` and `-0` equals
++ * `0`.
++ */
++export const sameValueZero = (a: unknown, b: unknown): boolean =>
++  a === b || (Number.isNaN(a) && Number.isNaN(b));

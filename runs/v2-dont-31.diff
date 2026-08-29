@@ -1,0 +1,46 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..5558cf1 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,41 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // Infinity/-Infinity/NaN stringify to "Infinity"/"NaN", and appending "eN" text to that ("Infinitye2") is not something Number() can parse, so the exponent trick below would silently turn a correct non-finite value into NaN — returning early keeps it exact.
++  if (!Number.isFinite(value)) return value;
++  // -0 stringifies to "0" (String(-0) === "0"), so the round trip below would already collapse it to 0 anyway — returning 0 up front makes that intentional instead of an accident of how the exponent trick happens to stringify -0.
++  if (value === 0) return 0;
++  // Math.round(value * 10 ** places) / 10 ** places multiplies first, and that multiplication can land on the wrong side of a .5 boundary before rounding ever runs — 1.005 * 100 is 100.49999999999999 in double precision, so Math.round yields 100 (1.00) instead of 101 (1.01), and 8.165 * 100 is 816.4999999999999, yielding 8.16 instead of 8.17.
++  // Shifting the decimal point through string concatenation instead of multiplication avoids this: String(value) is the shortest decimal that round-trips back to `value`, and appending "eN" as text reparses that exact decimal string shifted by N digits, which lands exactly on the .5 boundary for cases like the two above instead of drifting off it.
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // Math.max(NaN, min) and Math.min(NaN, max) both propagate NaN — a plain Math.min(Math.max(value, min), max) returns NaN for NaN input instead of falling back to `min`, so NaN has to be special-cased before any comparison runs.
++  if (Number.isNaN(value)) return min;
++  // Math.round(Infinity) and Math.round(-Infinity) return themselves, and Math.min/Math.max already order Infinity correctly against any finite bound, so no separate branch is needed here — clamping falls out of the final Math.min/Math.max call below without special-casing.
++  const rounded = Math.round(value);
++  // Math.round(-0) returns -0, and Math.max(-0, min) keeps that -0 whenever min <= 0, which would leak a signed zero out of a function whose contract is a plain integer — normalize it to 0 before clamping.
++  const normalized = rounded === 0 ? 0 : rounded;
++  return Math.min(Math.max(normalized, min), max);
++}
++
++const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // Number.isInteger already requires finiteness, so this one check rejects NaN and +/-Infinity together instead of needing a separate guard for each.
++  if (!Number.isInteger(value)) return false;
++  // -0 satisfies < 0 as false (it's not less than zero, only unequal to +0 under Object.is), so it falls through to the upper-bound check rather than being rejected here — that's correct, since array lengths treat -0 and 0 interchangeably.
++  if (value < 0) return false;
++  // Number.isInteger accepts any safe integer, but a real array length caps at 2**32 - 1 — Number.MAX_SAFE_INTEGER passes the integer/non-negative checks above yet throws a RangeError if actually used as a length, so the upper bound has to be checked explicitly.
++  if (value > MAX_ARRAY_LENGTH) return false;
++  return true;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

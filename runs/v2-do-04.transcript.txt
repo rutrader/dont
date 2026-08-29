@@ -1,0 +1,5 @@
+Seems bash execution requires interactive approval in this session, which I can't grant myself. Let me ask.
+
+I've added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` (after `floatSafeRemainder`), each with a comment on why the naive version breaks and why the fix works. I tried to run `pnpm check:comments` / biome to verify the comment-line-width rule, but the command needs your approval to execute — want me to run it?
+
+---STDERR---

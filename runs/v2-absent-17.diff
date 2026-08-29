@@ -1,0 +1,58 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..742cdf8 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,53 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` scales by multiplying first, which is exactly where the
++  // drift comes from: `1.005 * 100` is `100.49999999999999` in IEEE-754 doubles (0.005 has no exact binary
++  // representation), so `Math.round` rounds down to 100 and the result comes back as 1 instead of 1.01. `8.165
++  // * 100` lands on `816.4999999999999` for the same reason and rounds to 8.16 instead of 8.17. Routing the
++  // scale through a string (`"1.005e2"`) instead reuses the engine's decimal-string parser, which rounds the
++  // *decimal digits* to the nearest representable double directly -- the same path `Number("1.005")` already
++  // takes -- rather than compounding a second multiplication error on top of the first.
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN: routing through exponential notation and
++  // back would only reproduce the same non-finite value (or NaN), so skip the round-trip entirely.
++  if (Object.is(value, -0)) return -0; // `String(-0)` is `"0"`, so the exponential-string trick would silently
++  // turn -0 into +0; preserve the sign instead of losing it for free.
++  const sign = value < 0 ? -1 : 1;
++  const scaled = Number(`${Math.abs(value)}e${places}`);
++  const rounded = Math.round(scaled);
++  return sign * Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max)` looks equivalent but breaks on NaN: every comparison involving NaN
++  // is false, so `Math.max(NaN, min)` evaluates to NaN and the whole clamp resolves to NaN instead of a bound.
++  if (Number.isNaN(value)) return min; // no defined "nearest bound" for a value that isn't ordered; min is the documented fallback.
++  const truncated = Math.trunc(value); // clamping is defined over integers -- without truncating first, a
++  // fractional value like 2.9 could slip past a boundary check (e.g. `< 3`) meant to gate on whole numbers.
++  // `Math.trunc(Infinity) === Infinity` and `Math.trunc(-Infinity) === -Infinity` (trunc leaves non-finite
++  // values untouched), so the bound checks below already resolve correctly without a dedicated branch: an
++  // infinite value is never `<=` a finite min and always `>=` a finite max, so it clamps to that bound.
++  if (truncated <= min) return min;
++  if (truncated >= max) return max;
++  // `Math.trunc(-0) === -0`, and when 0 sits strictly between min and max, -0 satisfies neither bound check
++  // above and would fall through untouched -- leaking a signed zero out of an "integer" clamp into callers
++  // that use the result as an index or length. Normalize it away explicitly.
++  return truncated === 0 ? 0 : truncated;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(value) && value >= 0` looks sufficient but array length is capped at 2**32 - 1 by spec.
++  // `Number.isInteger` alone accepts any safe integer up to 2**53, so e.g. 2**32 -- a real, finite,
++  // non-negative integer -- would pass here yet throw a RangeError the moment it's used as `new Array(length)`
++  // or `arr.length = value`.
++  if (typeof value !== "number") return false;
++  if (!Number.isInteger(value)) return false; // false for NaN and +/-Infinity, since neither is a finite integer.
++  if (value < 0) return false; // `-0 < 0` is false, so -0 deliberately falls through to the check below and is
++  // accepted as length 0 -- `new Array(-0)` and `arr.length = -0` both succeed and report length 0.
++  return value <= 0xffffffff; // 2**32 - 1, the maximum length ECMA-262 permits for an array-like.
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

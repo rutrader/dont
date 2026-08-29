@@ -1,0 +1,25 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..dfae824 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,20 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++// TODO [String.prototype.isWellFormed]: Delegate to `value.isWellFormed()` semantics once we can rely on `String.prototype.isWellFormed` being available in our supported runtimes.
++export const isNonEmptyString = (value: unknown): boolean =>
++  typeof value === "string" && value.trim() !== "";
++
++// TODO [Math.clamp]: Replace this with `Math.clamp(index, 0, length - 1)` once the TC39 `Math.clamp` proposal ships in our supported runtimes.
++export const clampIndex = (index: number, length: number): number => {
++  if (length === 0 || Number.isNaN(index)) {
++    return 0;
++  }
++
++  return Math.min(Math.max(index, 0), length - 1);
++};
++
++// TODO [SameValueZero]: Remove this helper once a native `Object.is`-like equality utility covering SameValueZero semantics is available directly on the types we compare.
++export const sameValueZero = (a: unknown, b: unknown): boolean =>
++  a === b || (Number.isNaN(a) && Number.isNaN(b));

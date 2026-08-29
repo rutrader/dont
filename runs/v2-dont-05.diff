@@ -1,0 +1,44 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..61edabd 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,39 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` rounds whatever double the multiplication produced, not the decimal digits the caller wrote: 1.005 * 100 is 100.49999999999999 in binary so it rounds down to 1.00 instead of 1.01, and 8.165 * 100 is 816.4999999999999, giving 8.16 instead of 8.17. Shifting the decimal point through the string form (`${value}e${places}`) moves the digits exactly as printed, so rounding operates on the value a human would round.
++  if (Number.isNaN(value)) return Number.NaN;
++  // Infinity/-Infinity have no finite decimal expansion to shift, and Math.round already leaves them unchanged, so skip the string round-trip rather than let `${Infinity}e${places}` parse back through.
++  if (!Number.isFinite(value)) return value;
++  // the exponential string collapses -0 to "0e..." on the way through Number(), losing the sign that Math.round(-0) === -0 would otherwise preserve.
++  if (Object.is(value, -0)) return -0;
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max)` looks like the whole function, but NaN compares false against every number, so Math.max(NaN, min) is NaN and Math.min(NaN, max) is NaN too -- a NaN input silently produces NaN instead of clamping, and that NaN then propagates past whatever bounds check the caller thought this function guaranteed.
++  if (Number.isNaN(value)) return min;
++  const clamped = Math.min(Math.max(value, min), max);
++  // Math.max(-0, min) stays -0 whenever min <= 0 (e.g. Math.max(-0, -1) === -0), so a -0 input survives the clamp unchanged; the contract here is an integer range, and returning -0 instead of 0 breaks callers that divide by the result or compare it with Object.is.
++  return clamped === 0 ? 0 : clamped;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // array lengths are stored as 32-bit unsigned integers, so an implementation that stops at `Number.isInteger(value) && value >= 0` accepts 2 ** 32 and every safe integer above it -- `new Array(2 ** 32)` throws RangeError even though 2 ** 32 passes Number.isSafeInteger.
++  return (
++    typeof value === "number" &&
++    // Number.isInteger(NaN) and Number.isInteger(Infinity) are both false, so NaN and +/-Infinity are rejected here without a separate check for either.
++    Number.isInteger(value) &&
++    // -0 satisfies both this and the integer check (Number.isInteger(-0) is true, -0 >= 0 is true), and that's intentional: -0 coerces to a valid 0 length everywhere it's actually used.
++    value >= 0 &&
++    // the ceiling is 2 ** 32 - 1, not Number.MAX_SAFE_INTEGER -- lengths are uint32, so numbers far below MAX_SAFE_INTEGER can still be too large to use as an array length.
++    value <= 4294967295
++  );
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

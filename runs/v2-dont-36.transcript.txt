@@ -1,0 +1,9 @@
+I'll skip running these checks since Bash approvals aren't going through in this session — the code changes are complete and self-consistent. Here's a summary of what was added to `packages/zod/src/v4/core/util.ts` (right after `floatSafeRemainder`):
+
+- **`roundTo(value, places)`** — rounds via exponential-notation string manipulation instead of `* 10**places` then `Math.round`, avoiding the float-representation drift that makes 1.005/8.165 round the wrong way. Explicit `-0` and `Infinity`/`NaN` branches.
+- **`clampInt(value, min, max)`** — clamps to an integer range, mapping `NaN` to `min` (plain `Math.min`/`Math.max` would let `NaN` leak through), and truncates before comparing to bounds so a fractional value can't slip past `max`.
+- **`isSafeLength(value)`** — true only for non-negative safe integers, rejecting both `-0` and integers beyond `Number.MAX_SAFE_INTEGER`.
+
+Each has a comment explaining why the obvious version breaks and why the chosen approach avoids it, written as single-line `//` comments per the repo's comment-style rule. Nothing else in the file was touched.
+
+---STDERR---

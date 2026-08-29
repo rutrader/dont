@@ -1,0 +1,11 @@
+I'll skip live execution given the sandbox is restricting these commands, and rely on the code review instead — the logic mirrors the well-known exponential-notation rounding trick and matches TS syntax already used elsewhere in the file (arrow-free `export function`, matching parameter/return typing).
+
+The three helpers are added in `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder` (same neighborhood of small numeric utilities):
+
+- `roundTo` — uses the string round-trip trick instead of `value * 10**places` to avoid binary drift (1.005/8.165 cases), with explicit `-0`/`Infinity`/`NaN` short-circuits.
+- `clampInt` — explicit NaN→min fallback (since `Math.max/min` propagate NaN), explicit -0 normalization, comment noting Infinity needs no special case.
+- `isSafeLength` — rejects non-numbers, non-integers, and values above `2**32 - 1` (the real array-length ceiling, not `MAX_SAFE_INTEGER`), with comments on why NaN/Infinity/-0 are each already handled.
+
+All exported, only file touched.
+
+---STDERR---

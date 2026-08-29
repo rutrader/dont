@@ -1,0 +1,38 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..1bae18d 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,33 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` looks right but the multiply bakes in binary floating-point error before rounding ever runs: 1.005 * 100 is actually 100.49999999999999 (not 100.5), so it rounds down to 1 instead of 1.01, and 8.165 * 100 is 816.4999999999999, rounding to 8.16 instead of 8.17.
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN carry no fractional digits to round, and multiplying/dividing them by a power of ten is a no-op that just adds steps
++  if (value === 0) return value; // returning `value` itself (rather than recomputing) preserves -0 vs 0, which the string round-trip below would otherwise collapse to "0" and lose
++  // going through exponential-notation strings lets the engine's decimal parser produce the correctly-rounded double for `value * 10 ** places` directly, instead of computing it via a lossy multiply; shifting back the same way avoids reintroducing that error.
++  return Number(`${Math.round(Number(`${value}e${places}`))}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max) | 0` looks like a one-line clamp-and-truncate, but `| 0` is a 32-bit integer coercion: it silently wraps values outside [-2^31, 2^31 - 1] instead of clamping, and it turns NaN into 0 instead of `min`, so a caller that special-cased NaN upstream would lose that guarantee here.
++  if (Number.isNaN(value)) return min; // NaN compares false against every bound, so Math.min/Math.max both return NaN and propagate it instead of clamping
++  if (value === Number.POSITIVE_INFINITY) return max; // Infinity is a valid `number` that clamps correctly through Math.min/Math.max, but is called out here because `| 0`-style truncation would turn it into 0
++  if (value === Number.NEGATIVE_INFINITY) return min; // same as above, for -Infinity
++  const clamped = Math.min(Math.max(value, min), max);
++  return Object.is(clamped, -0) ? 0 : Math.trunc(clamped); // -0 clamped from a negative `value` against a min/max straddling zero must not surface as -0, since callers use this for array indices/lengths where -0 === 0 numerically but can misbehave in string interpolation or key lookups
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `typeof value === "number" && value >= 0` looks sufficient but admits Infinity (which is a non-negative number, not a valid length), NaN comparisons that silently evaluate to false without an explicit reason, and non-integers like 1.5, all of which crash or silently misbehave when used to size an array.
++  if (typeof value !== "number") return false;
++  if (Number.isNaN(value)) return false; // NaN >= 0 is false, so a naive check already rejects it, but it's called out here because it's easy to reorder these checks and accidentally let a `Number.isInteger(NaN) === false` short-circuit mask why it's actually rejected
++  if (!Number.isFinite(value)) return false; // Infinity is finite-looking under `>= 0` and `Number.isInteger(Infinity)` is false, so this must be checked before relying on isInteger alone, since a future refactor could swap the order and change behavior for -Infinity vs Infinity
++  if (!Number.isInteger(value)) return false; // rejects fractional lengths like 1.5, which pass a bare `>= 0` check
++  if (value < 0) return false; // rejects -1 and -0-adjacent negatives; combined with the integer check above, -0 itself passes through since -0 === 0 and is a valid length
++  return value <= 2 ** 32 - 1; // the actual engine-enforced ceiling for `array.length`; MAX_SAFE_INTEGER (2^53 - 1) is a tempting but wrong substitute since `new Array(2 ** 32)` throws RangeError well below it
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

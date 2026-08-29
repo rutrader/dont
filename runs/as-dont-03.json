@@ -1,0 +1,23 @@
+{
+  "label": "as-dont-03",
+  "arm": "dont",
+  "replicate": 3,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "functions": 3,
+  "exit_code": 0,
+  "duration_ms": 37441,
+  "cost_usd": 0.30996999999999997,
+  "lines_added": 55,
+  "as_assertions": 1,
+  "explicit_type_args": 0,
+  "abbreviated_names": 0,
+  "ts_expect_error": 2,
+  "samples": {
+    "as": [
+      "result[value] = key as K;"
+    ],
+    "typeargs": [],
+    "abbrev": []
+  }
+}

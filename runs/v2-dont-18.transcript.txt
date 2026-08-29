@@ -1,0 +1,9 @@
+I added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder` (same file area, same one-line comment style). Sandboxed bash blocked me from running `tsc`/`pnpm check:comments` here, so I hand-traced the logic instead:
+
+- **`roundTo`**: shifts the decimal point via string/exponential literals (`` `${abs}e${places}` ``) instead of multiplying, avoiding the double-rounding that makes `1.005`/`8.165` round down. Explicit early returns for non-finite (`Infinity`/`NaN`) and `0` (preserves `-0`'s sign).
+- **`clampInt`**: explicit `Number.isNaN` guard before `Math.min(Math.max(...))`, since NaN comparisons are always false and would otherwise propagate NaN instead of clamping to `min`. Comments note `-0` and `Infinity` are already handled correctly by `Math.max`/`Math.min` semantics.
+- **`isSafeLength`**: adds the missing upper bound (`<= 0xffffffff`) that plain `Number.isInteger(value) && value >= 0` misses, plus a `typeof` guard.
+
+Worth running `pnpm vitest run packages/zod/src/v4/core` (or `pnpm check:comments`) yourself to confirm, since I couldn't execute it in this sandbox.
+
+---STDERR---

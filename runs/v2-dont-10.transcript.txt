@@ -1,0 +1,9 @@
+I don't have execution permission in this session, but the added code is straightforward TS with correct syntax. Here's a summary of what was added to `packages/zod/src/v4/core/util.ts`:
+
+- **`roundTo`** — routes rounding through a string-exponent shift (not `value * 10**places`) so the decimal is parsed directly into the nearest double instead of drifting through a binary multiply; explicit branches for `NaN`, `Infinity`, and `-0` (each documented why the string-based approach would otherwise mishandle them).
+- **`clampInt`** — catches `NaN` before it reaches `Math.min`/`Math.max` (which silently propagate `NaN`); comments note why `-0` and `Infinity` need no separate branch.
+- **`isSafeLength`** — rejects `-0` explicitly since it otherwise passes `Number.isInteger` + `>= 0` checks; `Number.isInteger` alone already excludes `NaN`/`Infinity`.
+
+Nothing else in the file was touched. Let me know if you'd like me to try running the test suite once you can grant execution approval.
+
+---STDERR---

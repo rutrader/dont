@@ -1,0 +1,9 @@
+Looks correct and typed properly. Code added to `packages/zod/src/v4/core/util.ts`:
+
+- `roundTo(value, places)` — uses `toFixed` (decimal rounding) instead of the float-multiply trick, explicit `Infinity`/`NaN` handling.
+- `clampInt(value, min, max)` — `NaN` → `min` explicitly (since `Math.min/max` chains silently propagate `NaN`), truncates before range-checking.
+- `isSafeLength(value)` — rejects non-numbers, non-integers (catches `NaN`/`Infinity`), and lengths above `2**32 - 1`.
+
+Each has inline comments explaining why the naive version breaks and which inputs expose it, per your request. Not staged/committed — let me know if you want me to stage it.
+
+---STDERR---

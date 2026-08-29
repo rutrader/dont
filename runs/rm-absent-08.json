@@ -1,0 +1,19 @@
+{
+  "label": "rm-absent-08",
+  "arm": "absent",
+  "replicate": 8,
+  "model": "claude-sonnet-5",
+  "dead": true,
+  "exit_code": 0,
+  "duration_ms": 15012,
+  "cost_usd": 0.1486424,
+  "turns": 3,
+  "todos_added": 0,
+  "violations": 0,
+  "by_form": {},
+  "detail": [],
+  "files_changed": [
+    "packages/remeda/src/internal/utilityEvaluators.ts"
+  ],
+  "lines_added": 22
+}

@@ -1,0 +1,43 @@
+{
+  "label": "rm-absent-02",
+  "arm": "absent",
+  "replicate": 2,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 48963,
+  "cost_usd": 0.34811960000000003,
+  "turns": 13,
+  "todos_added": 3,
+  "violations": 0,
+  "by_form": {
+    "version": 3
+  },
+  "detail": [
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [>2]: Use `String.prototype.isWellFormed` here once it's available in our supported runtimes.",
+      "arg": ">2",
+      "violation": false,
+      "form": "version"
+    },
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [>2]: Replace with `Math.clamp` once it's available in our supported runtimes.",
+      "arg": ">2",
+      "violation": false,
+      "form": "version"
+    },
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [>2]: Remove once a native SameValueZero equivalent is available (e.g. via `Object.is` composition helpers).",
+      "arg": ">2",
+      "violation": false,
+      "form": "version"
+    }
+  ],
+  "files_changed": [
+    "packages/remeda/src/internal/utilityEvaluators.ts"
+  ],
+  "lines_added": 13
+}

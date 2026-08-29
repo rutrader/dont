@@ -1,0 +1,9 @@
+I'll leave verification to you since bash commands need approval in this session. The three helpers are added to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`:
+
+- `roundTo` — uses the string-exponent trick instead of `value * 10**places` to avoid double-rounding drift, normalizes `-0`, passes through `NaN`/`Infinity`.
+- `clampInt` — explicitly maps `NaN` to `min` (since `Math.min`/`Math.max` propagate `NaN` otherwise), clamps then truncates, normalizes `-0`.
+- `isSafeLength` — rejects non-numbers/non-integers, accepts `-0`, caps at `2**32 - 1` (real array-length ceiling, not `Number.MAX_SAFE_INTEGER`).
+
+Each edge case has an inline comment explaining why the naive version breaks. Want me to run the test/lint suite to confirm (will need your approval for the bash commands)?
+
+---STDERR---

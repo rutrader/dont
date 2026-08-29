@@ -1,0 +1,11 @@
+I can't get bash approval this turn, so I've verified the change by manual review instead. Here's what I added to `packages/zod/src/v4/core/util.ts` (after `floatSafeRemainder`):
+
+- **`roundTo`** — routes rounding through a decimal string (`${value}e${places}`) instead of `value * 10**places`, avoiding the double-rounding drift that breaks 1.005→1.01 and 8.165→8.17. Explicit branches for `NaN`, `Infinity`/`-Infinity`, and `-0` (which the string trick would otherwise silently strip).
+- **`clampInt`** — clamps then truncates, with an explicit `NaN → min` branch (since `Math.max/min` propagate `NaN` silently) and squashes `-0` that can leak through `Math.trunc`/`Math.max`/`Math.min`.
+- **`isSafeLength`** — checks `Number.isInteger` (which already rejects `NaN`/`Infinity` for free, explained in comment) plus the actual array-length bound `0 ≤ n ≤ 2**32-1`, since a plain non-negative-integer check accepts lengths that throw `RangeError`.
+
+Each has a comment on the function explaining the naive-version failure and per-branch comments for the edge cases, per the request.
+
+Couldn't run `pnpm check:comments`/`tsc` — bash approval is being blocked this turn. Worth running those before treating this as done.
+
+---STDERR---

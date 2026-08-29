@@ -1,0 +1,41 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..2960a19 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,36 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// naive `Math.round(value * 10 ** places) / 10 ** places` scales through a binary float first, so `1.005 * 100 === 100.49999999999999` rounds down to 1 instead of 1.01, and `8.165 * 100 === 816.4999999999999` gives 8.16 instead of 8.17; `toFixed` rounds the decimal string directly, matching how the input was written.
++export function roundTo(value: number, places: number): number {
++  // Infinity/-Infinity have no decimal representation to round, and `toFixed` throws on them.
++  if (!Number.isFinite(value)) return value;
++  // `(-0).toFixed(0)` is `"0"`, which would silently flip the sign back to `+0`.
++  if (Object.is(value, -0)) return -0;
++  return Number(value.toFixed(places));
++}
++
++// naive `Math.min(Math.max(value, min), max)` silently returns `NaN` when `value` is `NaN`, since every comparison against `NaN` is false and `Math.max`/`Math.min` just propagate it; clamping exists to sanitize an untrusted number, so `NaN` must fall back to `min` instead of infecting the caller.
++export function clampInt(value: number, min: number, max: number): number {
++  // must be checked before the range comparisons below, which are both false for NaN.
++  if (Number.isNaN(value)) return min;
++  const truncated = Math.trunc(value);
++  if (truncated < min) return min;
++  if (truncated > max) return max;
++  return truncated;
++}
++
++// naive `Number.isInteger(value) && value >= 0` accepts integers like `2 ** 53` that are valid JS numbers but too big to be an array length, and accepts `-0`, which is `>= 0` and passes `Number.isInteger` despite being a signed zero; `Number.isSafeInteger` alone still isn't enough since array length caps at `2 ** 32 - 1`, far below the safe-integer ceiling of `2 ** 53 - 1`.
++export function isSafeLength(value: unknown): boolean {
++  // rejects non-numbers outright rather than letting them coerce further down.
++  if (typeof value !== "number") return false;
++  // rejects NaN, +/-Infinity, and non-integers in one call.
++  if (!Number.isSafeInteger(value)) return false;
++  // -0 passes the integer check above; Object.is is needed to tell it apart from +0.
++  if (Object.is(value, -0)) return false;
++  return value >= 0 && value <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

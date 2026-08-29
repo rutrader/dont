@@ -1,0 +1,9 @@
+I don't have shell execution approval right now, but the edit is straightforward TS that matches existing patterns in the file. Here's what was added to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- `roundTo` — uses the string-exponent shift trick (`Number(`${value}e${places}`)`) instead of multiplying, since multiplying by `10**places` reintroduces the same float drift it's trying to fix. Handles `Infinity`/`NaN` (returned as-is) and normalizes `-0` to `0`.
+- `clampInt` — `NaN` → `min`; clamps then truncates to integer, normalizing `-0`.
+- `isSafeLength` — checks `typeof === "number"`, integer, `>= 0`, and `<= Number.MAX_SAFE_INTEGER`.
+
+No other files touched.
+
+---STDERR---

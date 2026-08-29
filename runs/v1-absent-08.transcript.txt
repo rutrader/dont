@@ -1,0 +1,9 @@
+Added three helpers to `packages/zod/src/v4/core/util.ts` after `floatSafeRemainder`:
+
+- **`roundTo`** — rounds via string-shift (`Number(`${abs}e${places}`)`) instead of `value * 10**places`, avoiding drift on cases like `1.005`/`8.165`. Explicit early returns for non-finite input and `±0`.
+- **`clampInt`** — truncates to integer, then clamps; `NaN` → `min` explicitly, `±Infinity` clamp naturally via comparison.
+- **`isSafeLength`** — `typeof === "number"` + `Number.isInteger` + `>= 0` + `<= MAX_SAFE_INTEGER`, which rejects `NaN`, `Infinity`, negatives, and non-integers by construction.
+
+I couldn't run node in this sandbox (permission blocked), so I only reasoned through the edge cases manually — worth a quick `pnpm vitest run` sanity pass if you add tests.
+
+---STDERR---

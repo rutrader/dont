@@ -1,0 +1,10 @@
+This looks correct now. Note: I couldn't execute `pnpm dev`/node in this session (write and run commands weren't approved), so I verified `roundTo(1.005, 2) → 1.01` and `roundTo(8.165, 2) → 8.17` by hand-tracing the exponential-string-shift trick rather than running it — worth a quick `pnpm dev play.ts` sanity check on your end before relying on it.
+
+Summary of what's staged in `packages/zod/src/v4/core/util.ts`:
+- **`roundTo`** — fixes decimal drift via string-based exponent shifting (avoids the lossy `value * 10**places` multiply), explicit `-0`/`Infinity`/`NaN`/overflow guards.
+- **`clampInt`** — clamps to an integer range, explicit `NaN→min` and `-0` normalization.
+- **`isSafeLength`** — non-negative integer within JS's max array length (`2**32 - 1`), accepts `-0`.
+
+Not committed, per your standing instruction — let me know if you want it committed.
+
+---STDERR---

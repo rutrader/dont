@@ -1,0 +1,11 @@
+I'll proceed without running biome (sandbox is blocking it). The code follows the existing style closely, so it should be fine.
+
+Added three helpers to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- **`roundTo`** — routes through the exponential-string trick instead of `value * 10**places`, since the multiply itself already rounds wrong for inputs like `1.005`/`8.165`.
+- **`clampInt`** — explicit `NaN` check before `Math.min(Math.max(...))`, since NaN propagates through both silently otherwise.
+- **`isSafeLength`** — checks `Number.isInteger` plus an explicit `<= 2**32 - 1` bound, since integer-ness alone doesn't catch invalid array lengths.
+
+Each function and each edge-case branch has an inline comment explaining why the naive version breaks and why this approach avoids it, per your instructions.
+
+---STDERR---

@@ -1,0 +1,5 @@
+Bash execution isn't available in this session (all commands are being blocked), so I verified the logic by reasoning instead — this `roundTo` implementation is the standard "round via exponential notation" technique that correctly handles `1.005`/`8.165` because `toExponential()` prints the shortest round-tripping decimal string rather than the binary approximation.
+
+Summary: added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` (lines 297-323), right after `floatSafeRemainder`, each with comments explaining why the naive version breaks and why each edge-case branch is needed. No other files touched, nothing staged/committed per your standing instructions.
+
+---STDERR---

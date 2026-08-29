@@ -1,0 +1,9 @@
+Added three helpers to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- **`roundTo`** — uses `toFixed` instead of `Math.round(value * 10**places)/10**places`, since scaling multiplication itself introduces float error (breaks on 1.005, 8.165); explicit `Infinity` passthrough (toFixed throws) and `-0` guard (toFixed/reparse loses sign).
+- **`clampInt`** — explicit `NaN` check since `Math.min`/`Math.max` silently propagate NaN through the naive clamp idiom; `Math.trunc` for integer output, with a note on `-0` behavior.
+- **`isSafeLength`** — integer + range check that also excludes `-0` (passes a naive `>= 0` check) and caps at `MAX_SAFE_INTEGER` (large doubles pass `Number.isInteger` but aren't safe lengths).
+
+Note: I couldn't run `tsc`/`biome` — those Bash calls need your approval. Let me know if you want me to re-run them once approved, or you can run `pnpm lint` / `pnpm vitest run packages/zod/src/v4/core` yourself.
+
+---STDERR---

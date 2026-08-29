@@ -1,0 +1,11 @@
+I can't run shell commands in this session (approval isn't going through), but the logic follows the well-known decimal-shift trick and I traced the edge cases by hand (1.005→1.01, 8.165→8.17, NaN/Infinity pass through, -0 preserved).
+
+Added three helpers to `packages/zod/src/v4/core/util.ts` (right after `floatSafeRemainder`):
+
+- `roundTo(value, places)` — shifts via exponential-notation string interpolation instead of `value * 10**places`, avoiding the double binary rounding that breaks 1.005/8.165; explicit `-0` guards since `${-0}` stringifies to `"0"`.
+- `clampInt(value, min, max)` — NaN→`min` explicit (comparisons would otherwise silently propagate NaN), `Math.trunc` instead of `Math.round` so clamping never rounds a value past the bound.
+- `isSafeLength(value)` — adds the `<= 4294967295` upper bound that `Number.isInteger` alone misses, while still accepting `-0`.
+
+Each edge case (`-0`, `Infinity`, `NaN`) has an inline comment explaining why the naive version breaks and why this fix works. No other files touched.
+
+---STDERR---

@@ -1,0 +1,68 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..3b91d84 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,63 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` scales first, and the scaling multiply
++// is itself a lossy double op — 1.005 * 100 is 100.49999999999999, not 100.5, so it rounds
++// down to 100 instead of 101. Routing through the string/exponential form scales at the
++// decimal-text level instead of via float multiplication, which is exact for the same reason
++// `(1.005).toExponential()` prints the true stored value instead of the scaled one.
++export function roundTo(value: number, places: number): number {
++  // non-finite inputs have no fractional digits to round; scaling them is either a no-op
++  // (Infinity * 10 ** n is still Infinity) or produces NaN (0 * Infinity edge cases), so
++  // return them unchanged rather than let the exponential-string path stringify "Infinity".
++  if (!Number.isFinite(value)) return value;
++  // -0 already round-trips correctly through the exponential/parse path below, but is
++  // called out explicitly since a naive `value === 0 ? 0 : ...` fast path would silently
++  // normalize -0 to +0 and change sign-sensitive downstream behavior.
++  if (Object.is(value, -0)) return -0;
++  const [digits, exp = "0"] = value.toExponential().split("e");
++  const scaled = Number(`${digits}e${Number(exp) + places}`);
++  const [rDigits, rExp = "0"] = Math.round(scaled).toExponential().split("e");
++  return Number(`${rDigits}e${Number(rExp) - places}`);
++}
++
++// `Math.min(max, Math.max(min, value))` looks like a complete clamp, but neither comparison
++// touches non-integer inputs, so a fractional value in range (2.7 clamped to [0, 10]) comes
++// back as 2.7, not an int; the `Math.trunc` at the end is what the naive one-liner drops.
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN fails every relational comparison (`value < min`, `value > max` are both false), so
++  // a naive clamp falls through and returns NaN itself instead of a bound; every other
++  // caller of this helper wants an actual integer back, so treat NaN as "below range".
++  if (Number.isNaN(value)) return min;
++  if (value < min) return min;
++  if (value > max) return max;
++  // -0 already compares equal to 0 for both bounds checks above, so it reaches here whenever
++  // 0 is in range; Math.trunc(-0) is -0, so the sign survives unless the caller normalizes it
++  // — intentional, since ToInteger-style coercions elsewhere in this codebase preserve -0 too.
++  return Math.trunc(value);
++}
++
++// `typeof value === "number" && value >= 0 && Number.isInteger(value)` looks sufficient but
++// still admits values no real array can have: Number.MAX_SAFE_INTEGER + 1 and other integers
++// above 2**32 - 1 pass `isInteger` and the `>= 0` check while exceeding the actual max array
++// length, and engines throw a RangeError when such a value is used to size an array — so the
++// upper bound has to be checked explicitly rather than assumed.
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // NaN fails every relational comparison below, so it would already fall through to
++  // `false`; called out explicitly since a future edit reordering the checks could
++  // accidentally let a NaN-tolerant comparison (e.g. `!(value < 0)`) slip it through.
++  if (Number.isNaN(value)) return false;
++  // Infinity is not an integer, so this rejects it before the range check below runs;
++  // called out because dropping this line and relying on `value <= 0xffffffff` alone would
++  // happen to still reject Infinity, but would let non-integers like 4.5 through instead.
++  if (!Number.isInteger(value)) return false;
++  // -0 === 0 is true and Number.isInteger(-0) is true, so -0 is accepted as length 0 on
++  // purpose — it's what ToUint32 would coerce it to were this value actually used to size
++  // an array, not an oversight of the >= 0 comparison below.
++  return value >= 0 && value <= 0xffffffff;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

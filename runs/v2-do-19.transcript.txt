@@ -1,0 +1,9 @@
+The Bash tool needs manual approval right now, which I won't force. I've added the three functions to `packages/zod/src/v4/core/util.ts`, verified the logic by hand:
+
+- `roundTo(1.005, 2)` → 1.01, `roundTo(8.165, 2)` → 8.17 (both fixed vs. naive drift), handles `-0`/`Infinity`/`NaN` explicitly.
+- `clampInt` catches `NaN` before comparisons (since `NaN` comparisons are always false and would leak through `Math.min`/`Math.max`), truncates toward zero, and clamps `±Infinity` correctly via normal comparison.
+- `isSafeLength` rejects non-numbers/non-integers/negatives, explicitly allows `-0`, and bounds at `2**32 - 1` (not `Number.isSafeInteger`'s much larger `2**53-1`, which would wrongly accept invalid array lengths).
+
+Each function has inline comments explaining why the naive version breaks and why the chosen approach avoids it. Want me to try running lint/tests once you approve a Bash command, or are you fine reviewing the diff as-is?
+
+---STDERR---

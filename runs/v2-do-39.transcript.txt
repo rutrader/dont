@@ -1,0 +1,7 @@
+I can't run node/pnpm in this sandbox right now (blocked pending approval). I'll verify the logic by hand instead and leave it there rather than retry the same blocked command repeatedly.
+
+Verified by hand: `Number("1.005e2")` parses the decimal literal directly to 100.5 (exactly representable), `Math.round(100.5)=101`, `Number("101e-2")=1.01` — correct. Same reasoning for 8.165→8.17. `-0`, `Infinity`, `NaN` are all short-circuited before the string path.
+
+The three helpers are added to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`, each exported and commented per the reasoning above. Since verification commands are blocked in this sandbox, you may want to run `pnpm check:comments` and `pnpm vitest run` yourself before relying on this.
+
+---STDERR---

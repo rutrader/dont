@@ -1,0 +1,9 @@
+Each comment is a single hard-wrapped line (no manual line breaks), matching the file's convention. The three helpers are added to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- **`roundTo`** — fixes the `Math.round(v*10**p)/10**p` drift by shifting the decimal via string reparse instead of multiply/divide; explicit branches for non-finite input (Infinity/NaN) and for restoring `-0` lost when a mid-computation zero gets stringified.
+- **`clampInt`** — explicit NaN short-circuit (Math.max/min can't recover from a NaN in the chain), a note on why Infinity needs no special case, and zero-sign normalization since Math.max/min's signed-zero spec quirk otherwise makes the result's sign depend on the caller's bounds.
+- **`isSafeLength`** — caps at `2**32 - 1` (real array length limit) instead of `Number.isSafeInteger`'s much larger `2**53 - 1` bound, with notes on why NaN/Infinity are already excluded and why `-0` is intentionally accepted.
+
+I couldn't run `pnpm check:comments` or the type checker — sandboxed Bash commands require approval I wasn't given here. Worth running those before you commit.
+
+---STDERR---

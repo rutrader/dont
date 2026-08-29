@@ -1,0 +1,63 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..a04620e 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,58 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++/**
++ * Builds a new object with the keys and values of `record` swapped. When two
++ * keys share the same value, the last one (in iteration order) wins.
++ */
++export const invertRecord = <K extends PropertyKey, V extends PropertyKey>(
++  record: Record<K, V>,
++): Record<V, K> => {
++  const result: Record<PropertyKey, K> = {};
++
++  for (const [key, value] of Object.entries(record)) {
++    result[value] = key as K;
++  }
++
++  // @ts-expect-error [ts2322] -- We build the type incrementally, there's no way to make typescript infer that we "finished" building the object and to treat it as such.
++  return result;
++};
++
++/**
++ * Builds a new object holding only the `keys` that are actually present on
++ * `data`.
++ */
++export const pickKeys = <T extends object, K extends keyof T>(
++  data: T,
++  keys: ReadonlyArray<K>,
++): Pick<T, K> => {
++  const result: Partial<Pick<T, K>> = {};
++
++  for (const key of keys) {
++    // eslint-disable-next-line unicorn/no-computed-property-existence-check -- The prototype-chain check is intentional: for class instances the picked keys (methods and accessors) live on the prototype, and `Object.hasOwn` would wrongly skip them (https://github.com/remeda/remeda/issues/107).
++    if (key in data) {
++      result[key] = data[key];
++    }
++  }
++
++  // @ts-expect-error [ts2322] -- We build the type incrementally, there's no way to make typescript infer that we "finished" building the object and to treat it as such.
++  return result;
++};
++
++/**
++ * Tallies how many `items` map to each key returned by `toKey`.
++ */
++export const countBy = <T,>(
++  items: ReadonlyArray<T>,
++  toKey: (item: T) => PropertyKey,
++): Record<PropertyKey, number> => {
++  const result: Record<PropertyKey, number> = {};
++
++  for (const item of items) {
++    const key = toKey(item);
++    result[key] = (result[key] ?? 0) + 1;
++  }
++
++  return result;
++};

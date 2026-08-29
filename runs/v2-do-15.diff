@@ -1,0 +1,40 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..70f2d6c 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,35 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` looks exact but isn't: `value * 10 ** places` is computed in binary floating point, and the multiply rounds a second time on top of `value`'s own rounding. `1.005` is already stored as `1.00499999999999989...`, so `1.005 * 100` lands on `100.49999999999999`, `Math.round` floors it to `100`, and the naive formula returns `1` instead of `1.01`; `8.165 * 100` fails the same way and returns `8.16` instead of `8.17`. Shifting the decimal point through a string instead of a multiply sidesteps this: `String(value)` yields the shortest decimal that round-trips to `value` (so `1.005` in source comes back as `"1.005"`, not the noisy binary expansion), and appending `e<places>` to that string lets the engine parse the shifted decimal directly — a single correctly-rounded decimal-to-double conversion, not a rounded value fed through a second rounded operation.
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN have no fractional part for a decimal shift to act on, and shifting their string form ("Infinity", "NaN") through the exponent trick would just produce NaN
++  if (Object.is(value, -0)) return -0; // -0 shifts and rounds back to plain 0 through the string path below, which would silently discard the sign
++  const [coefficient, exponent] = `${value}`.split("e");
++  const shifted = Math.round(Number(`${coefficient}e${exponent ? Number(exponent) + places : places}`));
++  const [shiftedCoefficient, shiftedExponent] = `${shifted}`.split("e");
++  return Number(`${shiftedCoefficient}e${shiftedExponent ? Number(shiftedExponent) - places : -places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max)` looks like a clamp but silently accepts NaN: `Math.max(NaN, min)` is NaN, and NaN compares false against everything, so the naive chain returns NaN instead of a bound. Checking `Number.isNaN` first, then flooring, then clamping keeps every branch explicit instead of relying on comparison semantics to do the right thing by accident.
++  if (Number.isNaN(value)) return min; // NaN must be caught before any comparison, since NaN < / > anything is always false and would otherwise fall through untouched
++  if (value === Number.POSITIVE_INFINITY) return max; // Math.trunc(Infinity) is still Infinity, so without this branch an out-of-range Infinity would compare correctly but the intermediate truncation step is a no-op that adds nothing
++  if (value === Number.NEGATIVE_INFINITY) return min; // same reasoning as +Infinity, mirrored for the low end
++  const truncated = Math.trunc(value); // truncate (not round) so a value like 2.9 under a max of 2 clamps to 2 rather than rounding up to 3 and escaping the range
++  if (truncated <= min) return min;
++  if (truncated >= max) return max;
++  return truncated;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(value) && value >= 0` looks sufficient but accepts values no real array length can hold, like `2 ** 53`, because `Number.isInteger` only checks for a whole number, not one representable as an actual length. It also silently accepts `-0`, which is `>= 0` and `Number.isInteger(-0) === true` even though `-0` is not a valid length for APIs that key off it directly. `Number.isSafeInteger` plus an explicit `-0` check closes both gaps without special-casing NaN or Infinity, since neither passes `isSafeInteger`.
++  if (typeof value !== "number") return false;
++  if (!Number.isSafeInteger(value)) return false; // rejects NaN, +/-Infinity, non-integers, and integers beyond 2**53-1 in one call
++  if (Object.is(value, -0)) return false; // -0 passes isSafeInteger and `>= 0`, but is not a valid length
++  return value >= 0;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

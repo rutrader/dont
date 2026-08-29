@@ -1,0 +1,9 @@
+This looks correct and matches the file's style. Added three exported helpers to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- **`roundTo`** — avoids binary-multiplication drift (e.g. `1.005`) by scaling through the exponential string form instead of `* 10**places`; explicit branches for non-finite input and `-0`.
+- **`clampInt`** — avoids NaN propagation through chained `Math.max`/`Math.min`; explicit NaN→`min` branch and a note on the `-0`/`min` tie.
+- **`isSafeLength`** — adds the missing upper bound (`2**32 - 1`) that plain `Number.isInteger && >= 0` misses, plus a `typeof` guard since input is `unknown`.
+
+Each has a comment on the function explaining why the naive version breaks, plus per-branch comments for the NaN/-0/Infinity edge cases. I couldn't run `pnpm lint`/biome — the sandbox blocked those Bash calls — so you may want to run `pnpm fix` yourself to confirm formatting.
+
+---STDERR---

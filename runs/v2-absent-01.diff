@@ -1,0 +1,50 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..866480a 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,45 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// max valid array length per spec (2**32 - 1); Number.MAX_SAFE_INTEGER is a different, much larger ceiling
++const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
++
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` re-multiplies an already-imprecise double, which can push it to the wrong side of the rounding boundary: `1.005 * 100 === 100.49999999999999`, so `Math.round` truncates to 100 and the caller gets 1 instead of 1.01. same failure for 8.165 at 2 places, which multiplies to 816.4999999999999 and rounds down to 8.16 instead of 8.17.
++  if (Number.isNaN(value)) return NaN; // stated explicitly rather than left to `Math.round(NaN)` falling through, since a future rewrite of this function could easily lose that property
++  if (!Number.isFinite(value)) return value; // `${Infinity}e${places}` stringifies to "Infinitye5", which `Number()` parses as NaN — infinities must bypass the string round-trip below entirely, not flow through it
++  if (Object.is(value, -0)) return -0; // `${-0}` stringifies to "0", so the round-trip below would silently promote -0 to 0 before rounding even starts
++
++  // shifting the decimal point via exponential notation lets `Number()`'s own decimal parser produce the correctly-rounded binary value from the shortest round-trip string of `value`, instead of introducing a second multiplication error on top of the first
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  const result = Number(`${rounded}e${-places}`);
++
++  // `Math.round` on a small negative shifted value (e.g. -0.4) can itself return -0, but the second string round-trip (`${-0}e${-places}`) collapses that back to positive 0 — restore the sign here since the caller's negative input should not silently become a positive zero
++  return result === 0 && value < 0 ? -0 : result;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max(min, Math.min(max, value))` looks like a full clamp, but every comparison against NaN evaluates to false, so both the inner `Math.min` and outer `Math.max` return NaN — the clamp's whole point is to guarantee a bounded integer, and NaN breaks that guarantee for any caller that doesn't re-check the result
++  if (Number.isNaN(value)) return min;
++  // `Infinity`/`-Infinity` already compare correctly against finite bounds (`Infinity > max` is true), so the clamp below handles them on its own — the branches exist so that stays a stated contract instead of an accident of comparison semantics, and so `Math.trunc(Infinity)` (which is still `Infinity`) never reaches the truncation step
++  if (value === Number.POSITIVE_INFINITY) return max;
++  if (value === Number.NEGATIVE_INFINITY) return min;
++
++  const clamped = Math.max(min, Math.min(max, value));
++  const truncated = Math.trunc(clamped); // `Math.trunc` rounds toward zero, not down, so a clamped value like -0.4 truncates to -0 rather than a lower integer
++  return truncated === 0 ? 0 : truncated; // normalize -0 explicitly: `truncated === 0` is true for -0 too, and returning the literal `0` here (instead of `truncated`) keeps a signed zero from leaking into a result callers treat as a plain integer
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(value) && value >= 0` looks sufficient but omits the actual ceiling: JS array lengths are capped at 2**32 - 1, not Number.MAX_SAFE_INTEGER, so an integer like 5_000_000_000 passes that check and then throws `RangeError: Invalid array length` the moment something sizes an array with it
++  if (typeof value !== "number") return false;
++  if (Number.isNaN(value)) return false; // `Number.isInteger(NaN)` already returns false, but relying on that fallthrough instead of stating it here is exactly the "by accident" handling this function must not have
++  if (!Number.isFinite(value)) return false; // same reasoning for +/-Infinity: `Number.isInteger(Infinity)` is already false, stated explicitly so the rejection doesn't depend on that side effect
++  if (Object.is(value, -0)) return true; // -0 is a legitimate zero-length size (`new Array(-0).length === 0`); called out explicitly so a future change to the bounds check below can't accidentally exclude it
++  return Number.isInteger(value) && value >= 0 && value <= MAX_ARRAY_LENGTH;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

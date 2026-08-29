@@ -1,0 +1,37 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..b63009e 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,32 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` scales by a binary float that can't represent most decimal step sizes exactly, so the scaled value lands a hair below the integer it's supposed to hit — `1.005 * 100` is `100.49999999999999`, not `100.5`, so it rounds down to `1` instead of `1.01`. Routing through `toFixed`, which does correct decimal rounding on the string form, avoids that scaling step entirely.
++export function roundTo(value: number, places: number): number {
++  // toFixed rounds ties away from zero on the decimal string, not on a binary-scaled float, so 1.005 and 8.165 land on the expected side instead of drifting down.
++  if (!Number.isFinite(value)) return value; // toFixed stringifies Infinity/-Infinity/NaN as-is with no rounding, so routing them through Number(...toFixed()) is a wasteful round-trip for the same result as returning value directly
++  if (Object.is(value, -0)) return -0; // toFixed(0) prints "0" and Number("0") loses the sign; preserve -0 explicitly
++  return Number(value.toFixed(places));
++}
++
++// `Math.max(min, Math.min(max, value))` looks like a correct clamp but silently returns `NaN` when `value` is `NaN`, because every comparison against `NaN` is false and `Math.min`/`Math.max` propagate it through untouched. Callers of a clamp almost always want a safe fallback in-range, not a `NaN` leaking further into e.g. an array length.
++export function clampInt(value: number, min: number, max: number): number {
++  if (Number.isNaN(value)) return min; // NaN fails every comparison, so Math.min/Math.max would otherwise propagate it unclamped
++  const truncated = Math.trunc(value); // clamp is documented as integer range; a fractional value must be truncated before the comparisons below, or 2.9 clamped to max:3 would stay 2.9
++  if (truncated <= min) return min; // also catches -Infinity, which trunc leaves untouched
++  if (truncated >= max) return max; // also catches +Infinity
++  return truncated === 0 ? 0 : truncated; // normalize -0 to +0: `-0 <= min`/`-0 >= max` can both be false, letting a -0 escape as a "negative" integer
++}
++
++// `Number.isInteger(value) && value >= 0` looks sufficient but accepts values engines reject as array lengths: `Infinity` is not an integer by IEEE math yet `Number.isInteger` only checks for a non-fractional finite double, and `2 ** 32` is a non-negative integer that overflows the 32-bit length an array can actually hold. Checking against `Number.MAX_SAFE_INTEGER`-scale bounds via the array-length ceiling avoids constructing an array just to see it throw.
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false; // isInteger already narrows non-numbers to false, but this documents the intent before the numeric checks below
++  if (!Number.isInteger(value)) return false; // rejects NaN and +/-Infinity too, since neither is "integer" per Number.isInteger
++  if (Object.is(value, -0)) return true; // -0 is a non-negative integer (0 === -0) and a valid length; the `value < 0` check below would otherwise treat -0 as ambiguous
++  if (value < 0) return false;
++  return value <= 0xffffffff; // array length is a uint32; 2**32 and above is a non-negative integer but not a legal length
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

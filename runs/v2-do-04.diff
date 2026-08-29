@@ -1,0 +1,35 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..a3fb108 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,30 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` scales by a power of 10 first, and that multiply is itself a lossy double operation, so the rounding decision is made on an already-corrupted value — 1.005 * 100 is 100.49999999999999, not 100.5, so it rounds down to 1 instead of 1.01. Formatting to a fixed decimal string sidesteps the scaling multiply entirely: `toFixed` rounds off the decimal digits of the original double, which is the same corrupted-but-standardized representation every other language's fixed-point formatting agrees on.
++export function roundTo(value: number, places: number): number {
++  // non-finite values have no meaningful "rounded" decimal form, and toFixed on Infinity/NaN returns the string "Infinity"/"NaN" which Number() parses back correctly, but returning early avoids the round-trip and its own -0 handling.
++  if (!Number.isFinite(value)) return value;
++  const rounded = Number(value.toFixed(Math.max(0, places)));
++  // toFixed rounds -0.0001 at 2 places to "-0.00", and Number("-0.00") is -0, not 0; callers of a "round to N places" helper expect the sign to vanish along with the digits it rounded away, not survive as a negative zero.
++  return rounded === 0 ? 0 : rounded;
++}
++
++// `Math.min(Math.max(value, min), max)` looks like clamping, but Math.max(NaN, min) and Math.min(NaN, max) both evaluate to NaN — every relational comparison against NaN is false, so the naive chain silently returns NaN for a NaN input instead of clamping to a bound, and callers that skip a separate NaN check ship NaN straight into an array length or loop bound.
++export function clampInt(value: number, min: number, max: number): number {
++  if (Number.isNaN(value)) return min;
++  // Math.trunc(-0.4) is -0, not 0; left as-is, Object.is(result, -0) would hold even though every relational comparison treats -0 and 0 as equal, so a caller doing an identity or sign check downstream sees a "negative" clamped value that never should have existed. `|| 0` folds -0 to 0 before it can propagate.
++  const int = Math.trunc(value) || 0;
++  return Math.min(Math.max(int, min), max);
++}
++
++// `Number.isInteger(value) && value >= 0` accepts 2 ** 32 and beyond: those are non-negative integers, but the spec caps a valid array/string length at 2 ** 32 - 1, so the naive check waves through a length that would throw a RangeError the moment it's assigned to `.length`. Routing through the coercion the engine itself uses for lengths catches this: `>>> 0` wraps out-of-range magnitudes into 0..2**32-1 instead of preserving them, so the round-trip equality check fails exactly when Number.isInteger would have wrongly passed.
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // NaN !== NaN, so this also rejects NaN without a dedicated check; Infinity >>> 0 is 0, which never equals Infinity, so it's rejected too.
++  return value >= 0 && value === value >>> 0;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

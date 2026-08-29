@@ -1,0 +1,40 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..1bb56a7 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,35 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `value * 10 ** places` is a binary multiplication, and the intermediate can already sit on the wrong side of .5 before the outer Math.round ever runs -- 1.005 * 100 is 100.49999999999999 in float64, so Math.round(1.005 * 100) / 100 gives 1 instead of 1.01. Routing the same digits through exponential notation asks the runtime's decimal parser to reinterpret them at a shifted scale instead of compounding a binary multiplication error, which is the standard fix for this class of drift (also fixes 8.165 -> 8.17, which breaks the same way).
++export function roundTo(value: number, places: number): number {
++  // NaN and +-Infinity would otherwise flow into the template string as "NaNe2" / "Infinitye2", and Number() parses both of those back to NaN -- silently turning an infinity into NaN instead of leaving it alone.
++  if (!Number.isFinite(value)) return value;
++  // `value === 0` is true for both 0 and -0, and returning `value` itself (not a literal `0`) preserves the sign; the round-trip through `${value}e${places}` would otherwise flatten -0 to the string "0e2", losing the sign.
++  if (value === 0) return value;
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++// `Math.max(value, min)` unconditionally propagates NaN -- `Math.max(NaN, min)` is NaN, not min -- so a value that failed upstream parsing would silently poison every downstream length/index computation instead of collapsing to a safe bound.
++export function clampInt(value: number, min: number, max: number): number {
++  if (Number.isNaN(value)) return min;
++  // `Math.trunc(-0)` is `-0`, and while `-0` clamps identically to `0` under `Math.min`/`Math.max`, leaving it signed lets it leak into consumers that distinguish signed zero (e.g. `1 / result` diverging to `-Infinity`); normalized here so callers never see it.
++  const truncated = Object.is(value, -0) ? 0 : Math.trunc(value);
++  // +-Infinity truncate to themselves and clamp correctly against finite min/max via Math.min/Math.max -- no separate guard needed, unlike NaN, which short-circuits those comparisons instead of losing to them.
++  return Math.min(Math.max(truncated, min), max);
++}
++
++// a valid array/typed-array length is bounded at 2**32 - 1; `Number.isInteger` alone accepts anything up to MAX_SAFE_INTEGER, so a naive `Number.isInteger(value) && value >= 0` check would pass a value that then throws a RangeError the moment it's used to size an array.
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // NaN and +-Infinity already fail `Number.isInteger` on their own, so no separate branch is needed for them here -- called out because it's easy to assume they need one and add a redundant guard.
++  if (!Number.isInteger(value)) return false;
++  // -0 passes both `Number.isInteger` and `>= 0` and is a legitimate length equal to 0, so -- again -- no extra branch; the two callouts above exist so a future edit doesn't "fix" perceived gaps that were already covered.
++  return value >= 0 && value <= 0xffffffff;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

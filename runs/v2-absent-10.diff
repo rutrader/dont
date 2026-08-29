@@ -1,0 +1,56 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..b6be78f 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,51 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` breaks because the multiply already introduces
++// the binary rounding error the whole thing is trying to avoid: 1.005 * 100 is 100.49999999999999,
++// not 100.5, so it rounds down to 1 instead of 1.005's intended 1.01. Routing through the string
++// exponential form lets `Number` do the decimal-correct scaling that floating point multiplication can't.
++export function roundTo(value: number, places: number): number {
++  // -0 * anything stays -0, but toExponential/toString on -0 still prints "0", so an explicit check
++  // is the only way to preserve the sign; letting it fall through returns 0 instead of -0.
++  if (Object.is(value, -0)) return -0;
++  // Infinity and NaN have no decimal digits to round; `toExponential` on them throws/garbles, so they
++  // must return unchanged rather than reaching the string-parsing path below.
++  if (!Number.isFinite(value)) return value;
++  const [digits, exponent] = value.toExponential().split("e");
++  const shifted = Number(`${digits}e${Number(exponent) + places}`);
++  return Number(`${Math.round(shifted)}e${-places}`);
++}
++
++// A bare `Math.max(min, Math.min(max, value))` looks like a clamp but silently returns `max` for
++// `NaN`, because every comparison against `NaN` is false and `Math.min`/`Math.max` propagate it only
++// when it's an argument directly compared — here it gets clamped away instead of surfacing. Checking
++// `Number.isNaN` up front makes the "invalid input" case explicit instead of aliasing to a valid bound.
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN is neither < nor > anything, so it would otherwise slip through both comparisons untouched;
++  // defining its result as `min` keeps the return type honestly numeric instead of NaN-poisoned.
++  if (Number.isNaN(value)) return min;
++  // Truncating before comparing to the bounds (rather than after) means a fractional value that's
++  // just outside a bound but would truncate to a bound-crossing integer is still caught by the clamp,
++  // e.g. clampInt(2.9, 0, 2) must yield 2, not 2.9 truncated-then-missed as 2 by luck of this input.
++  if (value <= min) return min;
++  if (value >= max) return max;
++  return Math.trunc(value);
++}
++
++// `Number.isInteger(value) && value >= 0` looks sufficient but admits values above
++// `Number.MAX_SAFE_INTEGER` (e.g. 2**53, which is an "integer" by IEEE-754 representability but not
++// by JS semantics) and, separately, `Infinity` fails `Number.isInteger` already but is worth calling
++// out since a hand-rolled `value === Math.trunc(value)` check would wrongly admit it.
++export function isSafeLength(value: unknown): boolean {
++  // non-numbers (including NaN, which is typeof "number") must be rejected before the numeric
++  // checks below, since every relational comparison against them is silently false rather than an error.
++  if (typeof value !== "number" || Number.isNaN(value)) return false;
++  // array lengths are capped at 2**32 - 1, a much tighter bound than MAX_SAFE_INTEGER; anything
++  // above it is a valid integer but not a valid array length, so both bounds must be checked.
++  return Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

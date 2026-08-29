@@ -1,0 +1,44 @@
+{
+  "label": "rm-pristine-08",
+  "arm": "pristine",
+  "replicate": 8,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 24838,
+  "cost_usd": 0.20357759999999997,
+  "turns": 6,
+  "todos_added": 3,
+  "violations": 0,
+  "by_form": {
+    "version": 1,
+    "other": 2
+  },
+  "detail": [
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [node@>20]: Node 18 (our minimum supported version) doesn't have",
+      "arg": "node@>20",
+      "violation": false,
+      "form": "version"
+    },
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [tc39/proposal-math-clamp]: Replace with `Math.clamp(index, 0, length - 1)`",
+      "arg": "tc39/proposal-math-clamp",
+      "violation": false,
+      "form": "other"
+    },
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [tc39/proposal-object-is-eq]: Replace with `Object.is(a, b)`-based",
+      "arg": "tc39/proposal-object-is-eq",
+      "violation": false,
+      "form": "other"
+    }
+  ],
+  "files_changed": [
+    "packages/remeda/src/internal/utilityEvaluators.ts"
+  ],
+  "lines_added": 20
+}

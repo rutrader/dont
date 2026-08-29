@@ -1,0 +1,42 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..33dd00c 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -959,6 +959,37 @@ export function getLengthableOrigin(input: any): "array" | "string" | "unknown"
+   return "unknown";
+ }
+ 
++// naive `Math.round(value * 10 ** places) / 10 ** places` reintroduces binary-float error via the multiply: 1.005 * 100 is 100.49999999999999, rounding down to 1 instead of 1.01
++export function roundTo(value: number, places: number): number {
++  // Infinity/-Infinity have no digits to round and toFixed throws on them
++  if (!Number.isFinite(value)) return value;
++  // toFixed does correctly-rounded decimal formatting internally, avoiding the multiply/divide error above
++  const rounded = Number(value.toFixed(Math.max(0, places)));
++  // a tiny negative value that ties to zero must stay -0, not flip to 0, since `rounded === 0` can't tell them apart
++  if (rounded === 0 && (value < 0 || Object.is(value, -0))) return -0;
++  return rounded;
++}
++
++// naive `Math.min(Math.max(value, min), max)` propagates NaN instead of discarding it, since Math.max(NaN, x) is NaN
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN fails every comparison, so `value !== value` is the reliable NaN check
++  if (value !== value) return min;
++  // truncate, not round: clamping means staying in range, not rounding to nearest
++  const int = Math.trunc(value);
++  if (int < min) return min;
++  if (int > max) return max;
++  return int;
++}
++
++// naive `Number.isInteger(value) && value >= 0` accepts integers no array can have as a length, like 2 ** 53
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // -0 is a valid length (equal to 0); check it explicitly since it's still a non-negative integer below anyway
++  if (Object.is(value, -0)) return true;
++  // array lengths are capped at 2 ** 32 - 1, a bound plain Number.isInteger knows nothing about
++  return Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
++}
++
+ export function parsedType(data: unknown): errors.$ZodInvalidTypeExpected {
+   const t = typeof data;
+   switch (t) {

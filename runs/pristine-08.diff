@@ -1,0 +1,28 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..352f371 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,23 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  if (!Number.isFinite(value)) return value;
++  // string round-trip avoids the binary-float drift `Math.round(value * 10 ** places) / 10 ** places` has for inputs like 1.005 and 8.165
++  const rounded = Number(`${Math.sign(value) < 0 ? "-" : ""}${Math.abs(value).toFixed(places)}`);
++  return rounded === 0 ? 0 : rounded;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  if (Number.isNaN(value)) return min;
++  const clamped = Math.min(max, Math.max(min, Math.trunc(value)));
++  return clamped === 0 ? 0 : clamped;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

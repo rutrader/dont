@@ -1,0 +1,61 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..124e2cd 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,56 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // Infinity/-Infinity/NaN have no decimal digits to round; multiplying by `10 ** places` just
++  // propagates the same non-finite value, and routing them through the string form below would
++  // format them as the literal text "Infinity"/"NaN" instead. Return early.
++  if (!Number.isFinite(value)) return value;
++  // The obvious `Math.round(value * 10 ** places) / 10 ** places` rounds twice: once when
++  // `value * 10 ** places` is computed as a double, and again in `Math.round`. The first
++  // rounding can already land on the wrong side -- `1.005 * 100 === 100.49999999999999` and
++  // `8.165 * 100 === 816.4999999999999` -- so the second rounding faithfully rounds a number
++  // that was never `100.5`/`816.5` to begin with. Going through the exponential string form
++  // instead asks the engine's own number-to-string formatter (which reproduces the shortest
++  // decimal that round-trips back to `value`) to do the scaling, so "1.005e2" is read as the
++  // decimal digits 1005, not the binary approximation of `value * 100`.
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  // `${-0}` stringifies to `"0"`, so a value that rounds to negative zero (e.g. `roundTo(-0.001, 0)`)
++  // comes back out as `0`, not `-0`, once it round-trips through the template string below. That's
++  // the desired behavior: signed zero is an artifact of the rounding direction, not a meaningful
++  // result, and returning a bare `0` avoids surprising callers who compare with `===`.
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max(NaN, min)` and `Math.min(NaN, max)` both propagate NaN instead of clamping it, so
++  // the obvious `Math.min(Math.max(value, min), max)` silently returns NaN for a NaN input.
++  // Callers that then use the result as an index or length would have it coerce to 0 downstream,
++  // silently ignoring `min` -- check for NaN explicitly and fall back to `min` first.
++  if (Number.isNaN(value)) return min;
++  // No special case is needed for infinite `value`: `Math.max` and `Math.min` already saturate
++  // correctly at +/-Infinity (`Math.max(-Infinity, min)` is `min`, `Math.min(Infinity, max)` is
++  // `max`), so the naive clamp is actually correct here once NaN is out of the way.
++  // A `value` of `-0` can pass through unclamped when `min` is negative (`Math.max(-0, -5)` is
++  // `-0`, not `0`), but `-0` behaves identically to `0` in every arithmetic and indexing context,
++  // so it is left as-is rather than special-cased.
++  return Math.min(Math.max(value, min), max);
++}
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number" || !Number.isInteger(value)) return false;
++  // `Number.isInteger` accepts any finite integer, including values far past what a JS array can
++  // actually be sized to -- `2 ** 32` (4294967296) passes `Number.isInteger` and is `>= 0`, but
++  // the spec caps array length at `2 ** 32 - 1` (arrays store length as a Uint32), and anything at
++  // or above `2 ** 32` throws `RangeError: Invalid array length` the moment it's used as one.
++  // Compare against that bound explicitly rather than trusting integer-ness alone.
++  // `-0` satisfies `Number.isInteger` and `-0 >= 0`, and produces a `0`-length array just like `0`
++  // does, so it's accepted here without a separate branch -- noted for completeness, not because
++  // it needs special-casing.
++  return value >= 0 && value <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

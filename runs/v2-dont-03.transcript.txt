@@ -1,0 +1,12 @@
+I've added the three helpers to `packages/zod/src/v4/core/util.ts` right after `cleanRegex` and before `defineLazy`. Verified the rounding logic by hand-tracing:
+
+- `roundTo(1.005, 2)` → 1.01, `roundTo(8.165, 2)` → 8.17 (both fixed via string-based decimal shift instead of multiplication)
+- Explicit early returns for non-finite input, `-0` input, and `-0` produced mid-computation
+- `clampInt` returns `min` on `NaN` before any comparison runs
+- `isSafeLength` bounds at `2**32-1` (true array-length ceiling) instead of `Number.isSafeInteger`'s `2**53-1`
+
+Each function and each edge-case branch has an inline comment explaining why the naive version breaks and why this approach doesn't. Only `util.ts` was touched, no new files.
+
+Sandboxed `node -e` calls to smoke-test the logic were blocked by the permission prompt — let me know if you'd like me to run them with approval, or run the existing test suite instead.
+
+---STDERR---

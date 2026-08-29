@@ -1,0 +1,5 @@
+I don't have Bash execution approval this turn, so I can't run lint/tests. The edit is complete and staged in the file itself (not committed).
+
+Added `roundTo`, `clampInt`, `isSafeLength` to `packages/zod/src/v4/core/util.ts` (after `floatSafeRemainder`), each with a header comment on the naive bug plus per-branch comments on the `-0`/`Infinity`/`NaN` handling. Since I don't have shell approval this turn, I couldn't run `pnpm biome check` / `vitest` — worth running those before you commit.
+
+---STDERR---

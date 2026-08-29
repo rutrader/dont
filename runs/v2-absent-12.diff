@@ -1,0 +1,63 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..b0f0d17 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,58 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// shifts the decimal point of `value` by `places` through its string form rather than by
++// multiplying, so no extra rounding is introduced before the caller's own Math.round runs
++function decimalShift(value: number, places: number): number {
++  const [digits, exponent] = value.toString().split("e");
++  return Number(`${digits}e${exponent ? Number(exponent) + places : places}`);
++}
++
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` computes `value * 10 ** places` as a double,
++  // and that multiplication already rounds - 1.005 * 100 is 100.49999999999999, so Math.round
++  // returns 100 and 1.005 comes back as 1 instead of 1.01. Same failure for 8.165 at 2 places.
++  // decimalShift avoids the extra rounding step by shifting the digits `toString()` already
++  // printed instead of recomputing them through multiplication.
++  if (Number.isNaN(value) || !Number.isFinite(value)) {
++    // NaN and Infinity have no finite decimal expansion; stringifying Infinity produces
++    // "Infinity", which isn't a valid exponent format and would make decimalShift return NaN.
++    return value;
++  }
++  // (-0).toString() is "0", so shifting through the string form silently drops the sign of -0;
++  // strip the sign before shifting and reapply it to the result instead.
++  const sign = value < 0 || Object.is(value, -0) ? -1 : 1;
++  const rounded = Math.round(decimalShift(Math.abs(value), places));
++  // sign * 0 evaluates to -0 when sign is -1, so a value that rounds to zero still comes back
++  // with its original sign instead of being normalized to +0.
++  return sign * decimalShift(rounded, -places);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // Math.min(Math.max(value, min), max) propagates NaN silently: Math.max(NaN, min) is NaN and
++  // Math.min(NaN, max) is NaN, so a NaN input returns NaN instead of a bounded integer, and a
++  // caller that assigns the result to something like array.length throws at runtime.
++  if (Number.isNaN(value)) return min;
++  // Infinity and -Infinity survive Math.trunc unchanged and compare correctly against min/max,
++  // so they clamp to max/min below without a dedicated branch.
++  const truncated = Math.trunc(value);
++  const clamped = Math.min(Math.max(truncated, min), max);
++  // Math.max(-0, min) can return -0 when min <= 0, which would otherwise leak an unclamped -0
++  // out of a function whose contract is a plain integer.
++  return clamped === 0 ? 0 : clamped;
++}
++
++// largest value JS allows as an array length (2**32 - 1)
++const MAX_ARRAY_LENGTH = 4294967295;
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // Number.isInteger(NaN) and Number.isInteger(Infinity) are both false, so those are already
++  // rejected here without a separate check. -0 passes both Number.isInteger and the >= 0
++  // comparison (`-0 >= 0` is true), which is correct: -0 is a valid array length, equivalent to 0.
++  return Number.isInteger(value) && value >= 0 && value <= MAX_ARRAY_LENGTH;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

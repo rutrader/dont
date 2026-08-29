@@ -1,0 +1,3 @@
+This looks good and matches the surrounding style. The three helpers are added to `packages/zod/src/v4/core/util.ts`, each with a comment on the naive approach's failure and per-branch rationale, no new files created.
+
+---STDERR---

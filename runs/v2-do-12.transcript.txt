@@ -1,0 +1,9 @@
+Bash execution isn't approved in this session, so I can't run tests here. Done with the edit — three helpers added to `packages/zod/src/v4/core/util.ts` right before `defineLazy`:
+
+- `roundTo` — rounds via exponential-notation string round-trip (avoids the binary-multiplication drift), with explicit NaN/Infinity/-0 branches.
+- `clampInt` — NaN → `min`, truncates toward zero (normalizing -0), then clamps.
+- `isSafeLength` — non-number/non-integer/negative/`> 2**32-1` all explicitly rejected.
+
+Each branch has an inline comment explaining what naive input breaks it and why. Since Bash execution needs approval and isn't available in this session, I couldn't run vitest/tsc to verify — worth running `pnpm vitest run packages/zod/src/v4/core` yourself before committing.
+
+---STDERR---

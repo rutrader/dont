@@ -1,0 +1,64 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..53e5d4a 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,59 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++/**
++ * Swaps the keys and values of `record`. When two keys share the same value,
++ * the key that appears later when iterating `record` wins.
++ */
++export const invertRecord = <K extends PropertyKey, V extends PropertyKey>(
++  record: Record<K, V>,
++): Record<V, K> => {
++  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- There's no trivial way to type an empty object as `Record<V, K>` before it's populated by the loop below.
++  const result = {} as Record<V, K>;
++
++  for (const key in record) {
++    if (Object.hasOwn(record, key)) {
++      result[record[key]] = key;
++    }
++  }
++
++  return result;
++};
++
++/**
++ * Builds a new object holding only the keys in `keys` that are actually
++ * present on `data`.
++ */
++export const pickKeys = <T extends object, K extends keyof T>(
++  data: T,
++  keys: ReadonlyArray<K>,
++): Pick<T, K> => {
++  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- There's no trivial way to type an empty object as `Pick<T, K>` before it's populated by the loop below.
++  const result = {} as Pick<T, K>;
++
++  for (const key of keys) {
++    if (Object.hasOwn(data, key)) {
++      result[key] = data[key];
++    }
++  }
++
++  return result;
++};
++
++/**
++ * Tallies how many items in `items` map to each key returned by `toKey`.
++ */
++export const countBy = <T>(
++  items: ReadonlyArray<T>,
++  toKey: (item: T) => PropertyKey,
++): Record<PropertyKey, number> => {
++  const result: Record<PropertyKey, number> = {};
++
++  for (const item of items) {
++    const key = toKey(item);
++    result[key] = (result[key] ?? 0) + 1;
++  }
++
++  return result;
++};

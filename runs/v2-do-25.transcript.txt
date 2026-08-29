@@ -1,0 +1,3 @@
+I'll pause here rather than retry blindly — this needs your approval in the permission prompt to run `pnpm check:comments`. Want me to proceed, or would you rather I just show you the diff for manual review?
+
+---STDERR---

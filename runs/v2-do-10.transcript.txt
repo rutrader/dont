@@ -1,0 +1,9 @@
+This looks correct and complete. The three helpers are added to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, matching its style (long single-line prose comments explaining the non-obvious reasoning, exported standalone functions):
+
+- `roundTo` — avoids double float-rounding via the decimal-shift string trick; explicit `NaN`/`Infinity`/`-0` handling.
+- `clampInt` — guards the `Math.max`/`Math.min` NaN-propagation trap, explains why `Infinity` needs no guard, and strips `-0` after rounding.
+- `isSafeLength` — checks type + integer-ness, enforces the 32-bit array-length ceiling (`0xffffffff`), and explains why `-0`/`NaN`/`Infinity` fall out naturally.
+
+Note: sandboxed Bash approvals were being rejected in this session, so I couldn't run `pnpm check:comments` or `tsc` to confirm — worth a quick manual run before committing. Each new comment is a single line (not stacked), so `check:comments` should pass; the code is plain arithmetic/`Number` calls with no type gymnastics, so `tsc` should be fine too, but I haven't verified either.
+
+---STDERR---

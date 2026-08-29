@@ -1,0 +1,63 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..b829b1c 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,58 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++/**
++ * Swaps the keys and values of a record. When two keys share the same value,
++ * the key that appears last (in iteration order) wins.
++ */
++export const invertRecord = <K extends PropertyKey, V extends PropertyKey>(
++  record: Record<K, V>,
++  // TypeScript can't infer that an empty object literal satisfies a mapped
++  // type built from generic type params, so we assert the (correct) result
++  // type instead of building it up key by key.
++): Record<V, K> => {
++  const inverted = {} as Record<V, K>;
++  for (const key in record) {
++    inverted[record[key]] = key;
++  }
++  return inverted;
++};
++
++/**
++ * Builds a new object holding only the entries of `data` whose key is listed
++ * in `keys`. Keys that aren't present on `data` are skipped.
++ */
++export const pickKeys = <T extends object, K extends keyof T>(
++  data: T,
++  keys: ReadonlyArray<K>,
++  // Same reasoning as `invertRecord`: `Pick<T, K>` is a mapped type over a
++  // generic, so TypeScript can't check an incrementally built object against
++  // it until every key has been added.
++): Pick<T, K> => {
++  const picked = {} as Pick<T, K>;
++  for (const key of keys) {
++    if (key in data) {
++      picked[key] = data[key];
++    }
++  }
++  return picked;
++};
++
++/**
++ * Tallies how many items map to each key, as computed by `toKey`.
++ */
++export const countBy = <T>(
++  items: ReadonlyArray<T>,
++  toKey: (item: T) => PropertyKey,
++): Record<PropertyKey, number> => {
++  // Unlike `invertRecord` and `pickKeys`, the result type here isn't built
++  // from generic type params, so an empty object literal is already
++  // assignable to it and no assertion is needed.
++  const counts: Record<PropertyKey, number> = {};
++  for (const item of items) {
++    const key = toKey(item);
++    counts[key] = (counts[key] ?? 0) + 1;
++  }
++  return counts;
++};

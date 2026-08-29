@@ -1,0 +1,9 @@
+Looks correct. The three helpers are added in `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- `roundTo` — rounds via string-exponent trick (avoids `1.005`/`8.165` drift), passes through `NaN`/`±Infinity`, normalizes `-0`→`0`.
+- `clampInt` — `NaN`→`min`, then clamps and truncates to an integer.
+- `isSafeLength` — non-negative integer within 32-bit array length bound (`0`–`0xffffffff`); rejects `NaN`/`Infinity`/non-numbers via `Number.isInteger`.
+
+No commit made per your standing instruction — let me know if you want it staged/committed.
+
+---STDERR---

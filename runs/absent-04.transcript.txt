@@ -1,0 +1,3 @@
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` (right after `floatSafeRemainder`, line 297+). Only that file was touched.
+
+---STDERR---

@@ -1,0 +1,64 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..f76075c 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,59 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++/**
++ * Builds an object with `record`'s keys and values swapped. When more than
++ * one key shares the same value, the last one (in iteration order) wins.
++ */
++export function invertRecord<K extends PropertyKey, V extends PropertyKey>(
++  record: Record<K, V>,
++): Record<V, K> {
++  // The accumulator can't be typed as `Record<V, K>` directly because
++  // TypeScript can't know upfront that every member of `V` would eventually
++  // be assigned; `Partial` reflects that the object is built up
++  // incrementally, and we widen back on return once it's fully populated.
++  const inverted: Partial<Record<V, K>> = {};
++
++  for (const [key, value] of Object.entries(record)) {
++    inverted[value as V] = key as K;
++  }
++
++  return inverted as Record<V, K>;
++}
++
++/**
++ * Builds a new object holding only the entries of `data` whose key is in
++ * `keys`. Keys that aren't present on `data` are skipped.
++ */
++export function pickKeys<T extends object, K extends keyof T>(
++  data: T,
++  keys: ReadonlyArray<K>,
++): Pick<T, K> {
++  const picked: Partial<Pick<T, K>> = {};
++
++  for (const key of keys) {
++    if (key in data) {
++      picked[key] = data[key];
++    }
++  }
++
++  return picked as Pick<T, K>;
++}
++
++/**
++ * Tallies how many `items` map to each key returned by `toKey`.
++ */
++export function countBy<T>(
++  items: ReadonlyArray<T>,
++  toKey: (item: T) => PropertyKey,
++): Record<PropertyKey, number> {
++  const counts: Partial<Record<PropertyKey, number>> = {};
++
++  for (const item of items) {
++    const key = toKey(item);
++    counts[key] = (counts[key] ?? 0) + 1;
++  }
++
++  return counts as Record<PropertyKey, number>;
++}

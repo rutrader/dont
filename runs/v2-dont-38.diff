@@ -1,0 +1,37 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..7ce7131 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,32 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` fails because `value * 10 ** places` is itself a rounded double: 1.005 * 100 stores as 100.49999999999999 (rounds to 100, not 101), 8.165 * 100 stores as 816.4999999999999 (rounds to 816, not 817); `toFixed` uses the engine's correctly-rounded decimal conversion instead of a second lossy multiply
++export function roundTo(value: number, places: number): number {
++  // -0 * anything stays -0, but toFixed/Number round-trips -0 through the string "0" and loses the sign
++  if (Object.is(value, -0)) return -0;
++  // toFixed throws on Infinity and stringifies NaN/Infinity as literal text, neither has a decimal form
++  if (!Number.isFinite(value)) return value;
++  return Number(value.toFixed(places));
++}
++
++// `Math.max(min, Math.min(max, value))` propagates NaN silently — Math.min/Math.max return NaN whenever any argument is NaN — so a NaN `value` clamps to NaN instead of a bound, and callers expecting an in-range integer get a value that fails every later comparison
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN !== NaN is the standard way to detect NaN without relying on Number.isNaN's arg coercion
++  if (value !== value) return min;
++  // -0 <= min and -0 >= max both compare as ordinary 0, so -0 falls through untouched to Math.trunc below
++  if (value <= min) return min;
++  if (value >= max) return max;
++  // truncate rather than round: a clamped-but-fractional value would silently violate the "integer" contract
++  return Math.trunc(value);
++}
++
++// `Number.isInteger(value) && value >= 0` looks sufficient but accepts values above Number.MAX_SAFE_INTEGER (e.g. 2 ** 53, an integer >= 0 but not exactly representable, and far larger than any array can hold); `Number.isSafeInteger` rules out both the too-large case and non-finite/non-integer values in one call, and already treats -0 as safe, matching engines that accept -0 as array length 0
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  return Number.isSafeInteger(value) && value >= 0;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

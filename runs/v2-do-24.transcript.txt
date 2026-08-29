@@ -1,0 +1,9 @@
+This reads correctly. The code is syntactically sound (template literals properly nested, balanced braces). I wasn't able to run biome/tsc since bash commands beyond trivial ones required approval that wasn't granted in this session — worth running `pnpm lint` and `pnpm vitest run` yourself to confirm before committing.
+
+Summary of what was added to `packages/zod/src/v4/core/util.ts` (no other files touched):
+
+- **`roundTo(value, places)`** — uses the decimal-string exponent trick (`Number(`${value}e${places}`)`) instead of `value * 10**places`, since the latter double-rounds (breaks on `1.005`, `8.165`). Explicit branches for non-finite, `-0`, and values already in exponential notation (which would otherwise build an invalid string like `"1e+21e2"`).
+- **`clampInt(value, min, max)`** — avoids `Math.max`/`Math.min`'s NaN-contagion bug by checking `Number.isNaN` first; normalizes `-0` to `0`; relies on (and documents) why plain `<=`/`>=` comparisons already handle `Infinity` correctly.
+- **`isSafeLength(value)`** — adds the `<= 0xffffffff` (2³²−1) bound that `Number.isInteger` alone misses, since JS array length is capped there by spec.
+
+---STDERR---

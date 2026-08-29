@@ -1,0 +1,10 @@
+Looks correct. Added `roundTo`, `clampInt`, `isSafeLength` in `packages/zod/src/v4/core/util.ts` (util.ts:297-332), matching the file's single-line comment style used by `floatSafeRemainder`. Each has a header comment on why the naive version fails plus per-branch comments explaining the `-0`/`Infinity`/`NaN` handling.
+
+Verified the arithmetic by hand (couldn't run `node`/`biome` here — sandbox blocked the Bash calls):
+- `roundTo(1.005, 2)` → 1.01, `roundTo(8.165, 2)` → 8.17 (both wrong under the naive `*10**places` approach)
+- `clampInt(NaN, min, max)` → `min` (naive `Math.min/Math.max` chain returns NaN instead)
+- `isSafeLength(2**32)` → `false` (naive `Number.isInteger && >=0` wrongly accepts it)
+
+Worth running `pnpm vitest run` and `pnpm lint` yourself to confirm since I couldn't execute them.
+
+---STDERR---

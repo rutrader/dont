@@ -1,0 +1,46 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..078d17a 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,41 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` scales through an ordinary float multiply, and the multiply's own rounding error can flip which integer `Math.round` lands on: `1.005 * 100` is `100.49999999999999` in a double, not `100.5`, so it rounds down to `1.00` instead of `1.01`, and `8.165 * 100` undershoots to `816.4999999999999`, giving `8.16` instead of `8.17`. Building the scaled value from `value`'s own decimal text via exponential notation instead lets the parser produce the nearest double to the true decimal shift in one step, so `` `${8.165}e2` `` parses to the exact `816.5` and rounds the way the decimal literal actually implies.
++export function roundTo(value: number, places: number): number {
++  // Infinity and NaN happen to survive the string round-trip below (`Number("Infinitye2")` is `Infinity`, `Number("NaNe2")` is `NaN`), but that's an accident of how `Number()` parses garbage exponents, not a guarantee — make the passthrough explicit instead of depending on it.
++  if (!Number.isFinite(value)) return value;
++  // `String(-0)` is `"0"`, so the exponential-string trick below would silently launder `-0` into `0`; preserve the sign instead of losing it to a stringification detail.
++  if (Object.is(value, -0)) return -0;
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++// `Math.min(Math.max(Math.round(value), min), max)` looks like a complete clamp, but `Math.max`/`Math.min` propagate NaN through every comparison (per IEEE 754, NaN is neither greater than nor less than anything), so a NaN input survives all three calls untouched and the function hands back NaN instead of a bound — exactly when the caller most needs a safe fallback.
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN compares false against both min and max, so `Math.max`/`Math.min` never override it; without this check the function would return NaN instead of `min`.
++  if (Number.isNaN(value)) return min;
++  // `Math.max(-0, min)` returns `-0` unchanged whenever `min` is negative (both compare equal, and `Math.max` picks whichever operand was `-0`), so `-0` can otherwise leak out of what's supposed to be a plain integer.
++  if (Object.is(value, -0)) return 0;
++  // `Math.round(Infinity)` is `Infinity`, and `Math.min`/`Math.max` would clamp that down to `max`/`min` correctly on their own; short-circuiting here isn't required for correctness, only to avoid rounding a non-finite value and to make clear this path is intentional rather than an oversight.
++  if (value === Number.POSITIVE_INFINITY) return max;
++  if (value === Number.NEGATIVE_INFINITY) return min;
++  return Math.min(Math.max(Math.round(value), min), max);
++}
++
++// `Number.isInteger(value) && value >= 0` looks sufficient for "usable as an array length", but real array and typed-array lengths are capped at 2**32 - 1 by spec; any larger integer (e.g. `Number.MAX_SAFE_INTEGER`) passes that check yet throws a RangeError the moment something actually uses it as a length. Checking against the real cap catches that class of input up front instead of deferring the crash to whatever consumes the length.
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // `Number.isInteger(NaN)` is already `false`, but only because NaN fails the "is an integer" test, not because it fails the "is a valid length" test — spelling it out keeps the two failure modes distinct in case `isInteger`'s behavior ever shifts.
++  if (Number.isNaN(value)) return false;
++  // Likewise `Number.isInteger(Infinity)` is already `false`, again for the wrong reason (non-integer, not out-of-range); call it out so the range check below stays the actual source of truth for the upper bound.
++  if (!Number.isFinite(value)) return false;
++  // `-0` denotes the same length as `0` for every real consumer (indexing, allocation size), so accept it rather than let strict integer equality treat it as some other, invalid value.
++  if (Object.is(value, -0)) return true;
++  return Number.isInteger(value) && value >= 0 && value <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

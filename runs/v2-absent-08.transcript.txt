@@ -1,0 +1,9 @@
+Added three exported helpers in `packages/zod/src/v4/core/util.ts` (after `floatSafeRemainder`, before `defineLazy`):
+
+- **`roundTo(value, places)`** — shifts the decimal via string reparse instead of `value * 10**places`, avoiding the binary-multiply drift that turns 1.005 into 100.499999... before rounding; normalizes -0 back to 0.
+- **`clampInt(value, min, max)`** — NaN short-circuits to `min` (since `Math.min/max` silently propagate NaN otherwise); truncates before clamping; normalizes -0.
+- **`isSafeLength(value)`** — enforces both the integer/non-negative checks and the real array-length ceiling (`2**32 - 1`) that plain `Number.isInteger` misses.
+
+Each function and each edge-case branch has an inline comment explaining the specific failure mode it prevents. I wasn't able to run `tsc`/tests here since shell approval was denied for this session — recommend running `pnpm vitest run` and a type check before relying on this.
+
+---STDERR---

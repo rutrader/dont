@@ -1,0 +1,5 @@
+This looks correct and matches the file's style (single-line comments, no stacked prose, matches `floatSafeRemainder`'s precedent). All three functions handle `-0`/`Infinity`/`NaN` explicitly with edge-case comments on each branch.
+
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts:297-323`, right after `floatSafeRemainder`. Not committing per your standing instruction — let me know if you want me to run the actual test/lint commands (bash approval was blocked this turn).
+
+---STDERR---

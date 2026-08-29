@@ -1,0 +1,28 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..2e6fb50 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,23 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++// TODO: Replace with `value.isWellFormed()` once `String.prototype.isWellFormed`
++// is available in our supported runtime targets (https://tc39.es/proposal-is-usv-string/).
++export const isNonEmptyString = (value: unknown): boolean =>
++  typeof value === "string" && value.trim() !== "";
++
++// TODO: Replace with `Math.clamp(index, 0, length - 1)` once `Math.clamp` is
++// available in our supported runtime targets (https://github.com/tc39/proposal-math-clamp).
++export const clampIndex = (index: number, length: number): number => {
++  if (length === 0 || Number.isNaN(index)) {
++    return 0;
++  }
++
++  return Math.min(Math.max(index, 0), length - 1);
++};
++
++// TODO: Remove once a native SameValueZero equivalent exists (Object.is is
++// close but doesn't match on -0/+0; revisit if TC39 proposes one).
++export const sameValueZero = (a: unknown, b: unknown): boolean =>
++  a === b || (Number.isNaN(a) && Number.isNaN(b));

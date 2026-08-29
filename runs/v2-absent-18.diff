@@ -1,0 +1,44 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..f628c89 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,39 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` looks correct but the multiply already
++// bakes in binary-float error before rounding ever sees the value: 1.005 * 100 is 100.49999999999999,
++// so it rounds down to 1 instead of 1.005 -> 1.01, and 8.165 * 100 is 816.4999999999999, rounding to
++// 8.16 instead of 8.17. Formatting to a fixed number of decimals first (toFixed) rounds off the
++// decimal representation of the number rather than its already-corrupted binary product, then
++// parsing that string back sidesteps the multiply-then-round error entirely.
++export function roundTo(value: number, places: number): number {
++  // -0 survives toFixed/parseFloat as 0, which is a lossy but intentional normalization here;
++  // Infinity/-Infinity round-trip through toFixed unchanged, and NaN stays NaN, so no special-casing needed.
++  return Number.parseFloat(value.toFixed(places));
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max(min, Math.min(max, value))` looks like the obvious clamp, but if `value` is NaN
++  // both Math.min and Math.max propagate NaN through every comparison, so the result is NaN
++  // instead of a bound — silently defeating the whole purpose of clamping. Check for NaN first.
++  if (Number.isNaN(value)) return min;
++  // Math.trunc(-0) is -0, and -0 is not < min for any min <= 0, so a bare truncate can return
++  // -0 out of a function documented to return an integer in [min, max]; clamping through
++  // Math.min/Math.max after truncation folds -0 back to a plain 0 whenever min/max don't
++  // themselves equal -0.
++  return Math.max(min, Math.min(max, Math.trunc(value)));
++}
++
++// `Number.isInteger(value) && value >= 0` looks sufficient but admits Infinity is excluded only
++// by luck of `value >= 0` being true for it — the actual disqualifier is that array/string lengths
++// are capped at 2**32 - 1, so Infinity (and any integer above that cap) must be rejected explicitly
++// rather than relying on downstream code to fail loudly. `Number.isSafeInteger` alone isn't enough
++// either since it accepts negative integers, which are not valid lengths.
++export function isSafeLength(value: unknown): boolean {
++  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

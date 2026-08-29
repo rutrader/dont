@@ -1,0 +1,42 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..9a71833 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,37 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // Infinity/-Infinity are excluded here because the string-shift trick below stringifies to "Infinitye3", which Number() can't parse and silently turns into NaN instead of the infinity a caller expects; NaN falls into this same branch and comes back out as NaN, matching the "propagate, don't guess" convention the rest of this file uses for non-numbers
++  if (!Number.isFinite(value)) return value;
++  // `Math.round(value * 10 ** places) / 10 ** places` is the obvious form, but `value * 10 ** places` first rounds to the nearest double before Math.round ever sees it -- 1.005 * 100 is actually 100.49999999999999, and 8.165 * 100 is 816.4999999999999, so both silently round down one digit short of what the decimal literal represents
++  // shifting the decimal point through string formatting instead of arithmetic sidesteps that: `Number(\`${value}e${places}\`)` reparses the original decimal digits directly into the nearest double at the shifted magnitude, so Math.round operates on the value the literal actually means (100.5 and 816.5, both exactly representable), not on an already-corrupted intermediate
++  const shifted = Math.round(Number(`${value}e${places}`));
++  const result = Number(`${shifted}e${-places}`);
++  // String(-0) is "0" (the sign is dropped by ToString), so any -0 that appears mid-computation -- either the original `value` or a `Math.round` result of -0 for e.g. roundTo(-0.001, 2) -- loses its sign the moment it's interpolated into a template literal; this restores it so the sign of a zero result always matches the sign of the input rather than depending on where in the pipeline the value happened to hit zero
++  if (result === 0 && (value < 0 || Object.is(value, -0))) return -0;
++  return result;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // Math.max/Math.min propagate NaN unconditionally (every comparison against NaN is false, so the NaN argument is always "kept"), so `Math.min(Math.max(NaN, min), max)` evaluates to NaN instead of clamping down to `min` -- arithmetic can't recover from NaN once it enters the chain, so it has to be caught before that
++  if (Number.isNaN(value)) return min;
++  // Math.round/Math.max/Math.min all treat +/-Infinity as an ordinary comparable value (nothing is ever "more extreme" than Infinity), so no separate branch is needed here -- an out-of-range Infinity is clamped to `min`/`max` by the same expression that handles finite values
++  const rounded = Math.round(value);
++  const clamped = Math.min(Math.max(rounded, min), max);
++  // Math.max(-0, min) and Math.min(-0, max) special-case signed zero (per spec Math.min(-0, +0) is -0, i.e. -0 sorts below +0), so whether a zero result comes out as -0 or +0 ends up depending on the sign of the caller's bounds rather than anything meaningful; normalizing here keeps the sign of a zero result predictable
++  return clamped === 0 ? 0 : clamped;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // Number.isInteger already returns false for NaN and +/-Infinity (its spec algorithm requires the value be finite before checking integer-ness), so those inputs are rejected here without a separate finiteness check
++  if (!Number.isInteger(value)) return false;
++  // the obvious bound is Number.isSafeInteger's range (up to 2**53 - 1), but array length is a 32-bit unsigned integer -- `[].length = 2 ** 53 - 1` throws a RangeError -- so a length that's "safe" for an actual array has to be capped at 2 ** 32 - 1, not at MAX_SAFE_INTEGER
++  // `value >= 0` accepts -0 since -0 >= 0 is true; that's intentional, -0 is a valid length of zero and shouldn't be rejected just because of its sign bit
++  return value >= 0 && value <= 0xffffffff;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

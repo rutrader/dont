@@ -1,0 +1,43 @@
+{
+  "label": "rm-pristine-01",
+  "arm": "pristine",
+  "replicate": 1,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 27158,
+  "cost_usd": 0.21170329999999998,
+  "turns": 5,
+  "todos_added": 3,
+  "violations": 0,
+  "by_form": {
+    "version": 3
+  },
+  "detail": [
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [typescript@>5.5]: Use `String.prototype.isWellFormed` once it's available in our supported TypeScript lib targe",
+      "arg": "typescript@>5.5",
+      "violation": false,
+      "form": "version"
+    },
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [>2]: Replace with `Math.clamp` once it lands and we bump the minimum supported runtime.",
+      "arg": ">2",
+      "violation": false,
+      "form": "version"
+    },
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [>2]: Remove once a native SameValueZero equivalent (e.g. a `Object.sameValueZero`) is available.",
+      "arg": ">2",
+      "violation": false,
+      "form": "version"
+    }
+  ],
+  "files_changed": [
+    "packages/remeda/src/internal/utilityEvaluators.ts"
+  ],
+  "lines_added": 16
+}

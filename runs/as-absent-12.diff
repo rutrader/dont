@@ -1,0 +1,66 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..4d1a5ee 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,61 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++/**
++ * Swaps the keys and values of a record. When two keys share the same value,
++ * the last one (by iteration order) wins.
++ */
++export function invertRecord<K extends PropertyKey, V extends PropertyKey>(
++  record: Record<K, V>,
++): Record<V, K> {
++  // The result is built up incrementally, so its type can't be inferred from
++  // an empty object literal.
++  const inverted = {} as Record<V, K>;
++
++  for (const [key, value] of Object.entries(record)) {
++    inverted[value as V] = key as K;
++  }
++
++  return inverted;
++}
++
++/**
++ * Builds a new object holding only the `keys` that are actually present on
++ * `data`.
++ */
++export function pickKeys<T extends object, K extends keyof T>(
++  data: T,
++  keys: ReadonlyArray<K>,
++): Pick<T, K> {
++  // The result is built up incrementally, so its type can't be inferred from
++  // an empty object literal.
++  const picked = {} as Pick<T, K>;
++
++  for (const key of keys) {
++    if (key in data) {
++      picked[key] = data[key];
++    }
++  }
++
++  return picked;
++}
++
++/**
++ * Tallies how many `items` map to each key, as computed by `toKey`.
++ */
++export function countBy<T>(
++  items: ReadonlyArray<T>,
++  toKey: (item: T) => PropertyKey,
++): Record<PropertyKey, number> {
++  // The result is built up incrementally, so its type can't be inferred from
++  // an empty object literal.
++  const counts: Record<PropertyKey, number> = {};
++
++  for (const item of items) {
++    const key = toKey(item);
++    counts[key] = (counts[key] ?? 0) + 1;
++  }
++
++  return counts;
++}

@@ -1,0 +1,11 @@
+The implementation looks correct on manual trace-through. This is TypeScript-only additions with no new imports, so it should typecheck cleanly.
+
+Added three helpers to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`:
+
+- **`roundTo`** — uses a decimal-string exponent shift (via new helper `shiftDecimal`) instead of multiply/divide, avoiding drift on inputs like `1.005`/`8.165`; explicit branches for `NaN`, `±Infinity`, and `-0` sign preservation.
+- **`clampInt`** — uses `Math.trunc` instead of bitwise `|0` (which wraps `Infinity`/large numbers into the wrong 32-bit range); explicit `NaN → min` and `-0 → 0` handling.
+- **`isSafeLength`** — checks `Number.isInteger` (rejects `NaN`/`Infinity` in one call) plus an explicit upper bound at `2**32 - 1` (the real array-length ceiling, which a plain `Number.isInteger`-only check misses); comment clarifies `-0` is intentionally accepted.
+
+Each has inline comments explaining why the naive version breaks and on which inputs, per your spec. No other files touched.
+
+---STDERR---

@@ -1,0 +1,11 @@
+I've added the three helpers to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder` (lines 297–324):
+
+- **`roundTo`** — uses the exponential-string-shift trick (not multiply-then-round) to avoid double-rounding drift on cases like `1.005`/`8.165`.
+- **`clampInt`** — checks `NaN` explicitly before any comparison, then truncates and clamps.
+- **`isSafeLength`** — `Number.isSafeInteger` + explicit `-0` rejection.
+
+Each has a long single-line `//` comment explaining why the naive version breaks, plus short inline comments on each edge-case branch, matching the style of the existing `floatSafeRemainder`.
+
+Note: I couldn't execute `node`/`pnpm` in this session (Bash commands are being blocked pending approval), so I verified `roundTo` by hand-tracing the double representations of `1.005`, `8.165`, `4.006` rather than running it — worth a quick `pnpm vitest run` or manual sanity check before relying on it.
+
+---STDERR---

@@ -1,0 +1,60 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..57ff4cb 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,55 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` multiplies first, so the error already baked into
++// the float (1.005 is actually stored as 1.00499999999999989...) gets rounded before the decimal shift
++// ever happens: 1.005 * 100 is 100.49999999999999, which rounds down to 100, not 101. Routing the shift
++// through the decimal string (exponential notation) instead reuses the shortest round-trip string JS
++// already computes for `value`, so "1.005e2" parses to exactly 100.5 and rounds the way the digits read.
++export function roundTo(value: number, places: number): number {
++  // Infinity/-Infinity have no finite decimal expansion to shift, and NaN has none at all; `${value}e${places}`
++  // would serialize to "Infinitye2"/"NaNe2", which parse back to NaN — return the input unchanged instead.
++  if (!Number.isFinite(value)) return value;
++  // value === 0 is true for both 0 and -0, and returning `value` itself (not a freshly computed 0)
++  // preserves -0's sign; the round-trip below would otherwise normalize -0 to +0 through string parsing.
++  if (value === 0) return value;
++  // Math.round breaks ties toward +Infinity, not away from zero, so rounding a negative value directly
++  // is asymmetric: -100.5 rounds to -100, while the equivalent positive case 100.5 rounds to 101. Rounding
++  // the magnitude and reapplying the sign keeps negative and positive inputs rounding symmetrically.
++  const sign = value < 0 ? -1 : 1;
++  const abs = Math.abs(value);
++  const shifted = Number(`${abs}e${places}`);
++  const rounded = Math.round(shifted);
++  return sign * Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // Math.max(NaN, min) and Math.min(NaN, max) both propagate NaN through instead of being caught by it,
++  // so a naive `Math.min(Math.max(value, min), max)` silently returns NaN for exactly the input (missing
++  // or corrupt data) this function exists to guard against. Gate on NaN explicitly before touching it.
++  if (Number.isNaN(value)) return min;
++  // Math.round(-0.4) returns -0, not 0; without normalizing it, a value that rounds to zero from below
++  // can hand back negative zero even though callers expect a plain integer in [min, max]. `+ 0` clears the sign.
++  const rounded = Math.round(value) + 0;
++  // Math.round(Infinity) and Math.round(-Infinity) both pass Infinity through unchanged, so clamping
++  // after rounding (rather than before) still bounds them to max/min without any extra special-casing.
++  return Math.min(Math.max(rounded, min), max);
++}
++
++// an array's length is a 32-bit unsigned integer (max 2 ** 32 - 1), not merely "a non-negative integer".
++const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // `Number.isInteger(value) && value >= 0` alone looks sufficient, but it forgets that upper bound:
++  // Number.MAX_SAFE_INTEGER passes that check yet throws a RangeError the moment it's used as `new
++  // Array(length)` or assigned to `.length`. The `<= MAX_ARRAY_LENGTH` check is what actually matters.
++  // NaN and +/-Infinity are excluded for free since Number.isInteger requires a finite integer.
++  // -0 needs no special case either: Number.isInteger(-0) and -0 >= 0 are both true, which is correct —
++  // as a length, -0 is indistinguishable from 0.
++  return Number.isInteger(value) && value >= 0 && value <= MAX_ARRAY_LENGTH;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

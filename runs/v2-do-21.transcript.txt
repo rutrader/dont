@@ -1,0 +1,9 @@
+This looks correct. Three helpers added to `packages/zod/src/v4/core/util.ts` (after `floatSafeRemainder`, line ~297 onward):
+
+- **`roundTo`** — rounds via string-shifted decimal notation instead of `value * 10**places` to avoid the classic 1.005/8.165 binary-multiplication drift; short-circuits non-finite values and exact zero (to preserve `-0`).
+- **`clampInt`** — checks `NaN` first since it fails every comparison and would otherwise silently pass through a naive `Math.min(Math.max(...))` clamp.
+- **`isSafeLength`** — adds the missing `2**32 - 1` upper bound that a "looks-right" integer check omits, and explicitly avoids special-casing `-0` as negative.
+
+Couldn't run `tsc`/tests here — bash execution needs your approval and repeated attempts were denied. Let me know if you'd like me to run the typecheck/tests once approved.
+
+---STDERR---

@@ -1,0 +1,3 @@
+The three helpers are added to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, each with edge-case reasoning in comments. I couldn't get approval to run `tsc`/`vitest` to verify — want me to retry, or are you set to check yourself?
+
+---STDERR---

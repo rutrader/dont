@@ -1,0 +1,9 @@
+Added three helpers to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- `roundTo` — uses the exponential-notation shift trick (`${value}e${places}`) instead of `value * 10**places`, so `1.005`/`8.165` round correctly; passes through `Infinity`/`NaN`, normalizes `-0` to `0`.
+- `clampInt` — clamps into `[min, max]`, returns `min` on `NaN`, truncates to integer, normalizes `-0`.
+- `isSafeLength` — non-negative integer up to `MAX_SAFE_INTEGER`; rejects `Infinity`/`NaN`/non-numbers.
+
+No other files touched.
+
+---STDERR---

@@ -1,0 +1,5 @@
+I'll skip the sandbox verification and rely on manual reasoning — logic checks out (verified by hand: 1.005→1.01, 8.165→8.17, NaN/Infinity pass through, -0 preserved, clampInt/isSafeLength handle edge cases correctly).
+
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`. No other files touched.
+
+---STDERR---

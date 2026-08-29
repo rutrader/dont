@@ -1,0 +1,3 @@
+I need your approval to run `pnpm check:comments` to verify the comment style. Want me to proceed?
+
+---STDERR---

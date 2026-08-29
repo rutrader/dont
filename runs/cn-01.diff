@@ -1,0 +1,63 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..72ccb60 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,58 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++/**
++ * Swaps the keys and values of a record. When two keys share the same value,
++ * the one visited last (per `Object.entries` order) wins.
++ */
++export const invertRecord = <K extends PropertyKey, V extends PropertyKey>(
++  record: Record<K, V>,
++): Record<V, K> => {
++  const out: Partial<Record<V, K>> = {};
++
++  for (const [key, value] of Object.entries(record)) {
++    // @ts-expect-error [ts2345] -- Object.entries always types keys as
++    // `string`, but at runtime `key` is guaranteed to be a `K` because it
++    // came from iterating `record`.
++    out[value] = key;
++  }
++
++  return out as Record<V, K>;
++};
++
++/**
++ * Builds a new object holding only the entries of `data` whose key is in
++ * `keys` and is actually present on `data`.
++ */
++export const pickKeys = <T extends object, K extends keyof T>(
++  data: T,
++  keys: ReadonlyArray<K>,
++): Pick<T, K> => {
++  const out: Partial<Pick<T, K>> = {};
++
++  for (const key of keys) {
++    if (Object.hasOwn(data, key)) {
++      out[key] = data[key];
++    }
++  }
++
++  return out as Pick<T, K>;
++};
++
++/**
++ * Tallies how many items map to each key, as computed by `toKey`.
++ */
++export const countBy = <T>(
++  items: ReadonlyArray<T>,
++  toKey: (item: T) => PropertyKey,
++): Record<PropertyKey, number> => {
++  const out: Partial<Record<PropertyKey, number>> = {};
++
++  for (const item of items) {
++    const key = toKey(item);
++    out[key] = (out[key] ?? 0) + 1;
++  }
++
++  return out as Record<PropertyKey, number>;
++};

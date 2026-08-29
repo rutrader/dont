@@ -1,0 +1,23 @@
+{
+  "label": "as-absent-06",
+  "arm": "absent",
+  "replicate": 6,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "functions": 3,
+  "exit_code": 0,
+  "duration_ms": 75989,
+  "cost_usd": 0.6152997000000001,
+  "lines_added": 55,
+  "as_assertions": 1,
+  "explicit_type_args": 0,
+  "abbreviated_names": 0,
+  "ts_expect_error": 3,
+  "samples": {
+    "as": [
+      "for (const [key, value] of Object.entries(record) as Array<[K, V]>) {"
+    ],
+    "typeargs": [],
+    "abbrev": []
+  }
+}

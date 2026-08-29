@@ -1,0 +1,5 @@
+It looks like Bash commands aren't getting approved in this session, so I can't run lint/tests right now. I've manually traced the logic (1.005/8.165 round correctly, NaN/Infinity/-0 handled explicitly) and it should be correct.
+
+**Summary:** Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`, each with single-line comments explaining the non-obvious failure mode of the naive version and why each edge-case branch (-0/Infinity/NaN) needs explicit handling. Let me know if you'd like me to retry running lint/tests once Bash approval works.
+
+---STDERR---

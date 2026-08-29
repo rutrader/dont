@@ -1,0 +1,54 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..02cf439 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,49 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` looks exact but isn't: `value * 10 ** places`
++  // is itself a rounded double, so 1.005 * 100 lands on 100.49999999999999 and rounds down to 1,
++  // and 8.165 * 100 lands on 816.4999999999999 and rounds down to 8.16. Scaling through the string
++  // form of `value` (via toFixed/exponential) keeps the decimal digits exact instead of re-deriving
++  // them from a already-imprecise product.
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN survive scaling unchanged; multiplying would still yield Infinity/NaN, so skip the detour
++  if (Object.is(value, -0)) return -0; // toFixed(-0) prints "0", losing the sign; short-circuit before it's lost
++  const sign = value < 0 ? -1 : 1;
++  const abs = Math.abs(value);
++  // toFixed caps at 100 decimal places and returns exponential notation for very large magnitudes,
++  // so route through it only for the range it can represent faithfully.
++  if (places < 0 || places > 100 || abs >= 1e21) {
++    const factor = 10 ** places;
++    return sign * (Math.round(abs * factor) / factor);
++  }
++  return sign * Number(abs.toFixed(places));
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max)` propagates NaN silently (both Math.max and Math.min
++  // return NaN if either argument is NaN), so a NaN `value` would return NaN instead of a valid
++  // in-range integer. Callers of a "clamp" expect a value inside [min, max] unconditionally.
++  if (Number.isNaN(value)) return min;
++  // Math.trunc(-0) is -0, and -0 < min is false when min is 0, so -0 would pass through unclamped
++  // and later comparisons/formatting could observe the sign bit; normalize it away here.
++  const truncated = Object.is(value, -0) ? 0 : Math.trunc(value);
++  if (truncated < min) return min;
++  if (truncated > max) return max;
++  return truncated;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(value) && value >= 0` accepts 2 ** 53, which is an integer and non-negative
++  // but not a valid array/string length (the spec caps lengths at 2**32 - 1, and practically at
++  // Number.MAX_SAFE_INTEGER for safe indexing) — using it as a length silently truncates or throws
++  // deep inside engine internals instead of failing where the bad value was produced.
++  if (typeof value !== "number") return false;
++  if (!Number.isInteger(value)) return false; // rejects NaN, +/-Infinity, and non-integers in one check
++  if (Object.is(value, -0)) return true; // -0 is a valid length (equal to 0) even though value < 0 is false for it anyway; kept explicit for clarity
++  return value >= 0 && value <= Number.MAX_SAFE_INTEGER;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

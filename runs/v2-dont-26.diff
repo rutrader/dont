@@ -1,0 +1,41 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..fc5078b 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,36 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // NaN and +/-Infinity have no finite decimal representation to round to; returning them unchanged avoids feeding a non-finite value into the string-exponent trick below, which would produce garbage like `Number("NaNe2")`.
++  if (!Number.isFinite(value)) return value;
++  // `value * 10 ** places` rounds the operands to the nearest double both before and after the multiply, so e.g. `1.005 * 100 === 100.49999999999999` — Math.round then floors it to 100, silently dropping a decimal digit. Formatting `value` into exponential notation ("1.005e2") instead and letting `Number()` re-parse it reuses JS's shortest-round-trip string conversion to pick the correct digits, so Math.round operates on an already-correct value instead of a corrupted intermediate.
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  const result = Number(`${rounded}e${-places}`);
++  // Math.round(-0.4) is -0, and shifting a small negative remainder back down can also produce -0 (e.g. roundTo(-0.001, 0)); -0 prints as "-0" and trips up callers doing strict equality against 0, so it's normalized away rather than left to leak out by accident.
++  return result === 0 ? 0 : result;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN fails every comparison, so `Math.max(min, Math.min(max, value))` returns NaN instead of clamping it — a caller using this as an array length or loop bound would then propagate NaN outward. NaN is treated as "below range" and clamped to `min`.
++  if (Number.isNaN(value)) return min;
++  // Infinity and -Infinity compare correctly against finite min/max, so Math.min/Math.max already clamp them to max/min respectively without a separate branch.
++  const clamped = Math.min(Math.max(value, min), max);
++  const truncated = Math.trunc(clamped);
++  // Math.trunc(-0) is -0, and any clamped value in (-1, 0) truncates to -0; normalize it so callers get the plain integer 0 instead of a signed zero that prints as "-0".
++  return truncated === 0 ? 0 : truncated;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // Number.isInteger(NaN) and Number.isInteger(Infinity) are both false, so NaN and +/-Infinity are rejected here without a separate check.
++  if (!Number.isInteger(value)) return false;
++  // -0 satisfies both `-0 >= 0` and Number.isInteger(-0), and is a legal array length indistinguishable from 0, so it's accepted rather than special-cased out.
++  // The real ceiling for an array length is 2**32 - 1, not Number.MAX_SAFE_INTEGER: `Number.isSafeInteger(value)` alone would accept e.g. 2**33, which throws a RangeError the moment it's actually used as a length.
++  return value >= 0 && value <= 0xffffffff;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

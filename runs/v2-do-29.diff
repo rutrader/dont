@@ -1,0 +1,43 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..8e2a105 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,38 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// shifts a number's decimal point by `exp` places by editing its string representation rather than multiplying, so `roundTo` below never computes `value * 10 ** places` — parsing "1.005e2" back into a double is a single correctly-rounded ToNumber conversion that lands on exactly 100.5, whereas `1.005 * 100` first rounds 1.005 itself to the nearest double (which is already ~1.00499999999999989), then multiplies that already-wrong value, landing on 100.49999999999999
++function shiftDecimal(value: number, exp: number): number {
++  const [coefficient, currentExp = "0"] = String(value).split("e");
++  return Number(`${coefficient}e${Number(currentExp) + exp}`);
++}
++
++export function roundTo(value: number, places: number): number {
++  // the obvious `Math.round(value * 10 ** places) / 10 ** places` fails on exactly the inputs it's meant to fix: `1.005` rounds down to `1` instead of `1.01`, and `8.165` rounds down to `8.16` instead of `8.17`, because the multiplication step corrupts the value before Math.round ever sees it — rounding a number that was already wrong just rounds it consistently wrong
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN pass through Math.round and division untouched today, but stringifying them for the decimal-shift trick below turns them into "Infinitye2"-style garbage that reparses as NaN, so they must bail out before that happens
++  if (Object.is(value, -0)) return -0; // `String(-0)` is "0", so the shift trick below would silently turn -0 into 0; the sign is meaningful to callers doing further math (e.g. `-0 / x` diverges from `0 / x`), so it's preserved explicitly rather than left to fall out of string coercion
++  return shiftDecimal(Math.round(shiftDecimal(value, places)), -places);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // a tempting shortcut for "clamp to an int" is `Math.min(Math.max(value | 0, min), max)` — `| 0` truncates toward zero *and* wraps modulo 2**32 for anything outside the int32 range, so `3_000_000_000 | 0` silently becomes a negative number instead of clamping to `max`, and `Infinity | 0` / `NaN | 0` both become 0 instead of hitting a bound, with nothing in the output to signal that a wraparound happened
++  if (Number.isNaN(value)) return min; // every comparison against NaN is false, so `Math.max(NaN, min)` is NaN and the naive `Math.min(Math.max(...))` chain would return NaN instead of the documented min
++  if (value === Number.POSITIVE_INFINITY) return max; // Math.max/Math.min do clamp Infinity to `max` correctly on their own, but that correctness is incidental to argument order rather than a stated contract, so it's made explicit here instead of left implicit
++  if (value === Number.NEGATIVE_INFINITY) return min;
++  const rounded = value === 0 ? 0 : Math.round(value); // Math.round(-0) is -0, and whether the later Math.max/Math.min resurface that as -0 or +0 depends on the sign of `min` (`Math.max(-0, 0)` is 0, `Math.min(-0, 0)` is -0) — normalizing here avoids an accidental sign leaking into what's supposed to be a plain integer
++  return Math.min(Math.max(rounded, min), max);
++}
++
++const MAX_ARRAY_LENGTH = 4294967295; // 2**32 - 1, the largest length a JS array can actually have
++
++export function isSafeLength(value: unknown): boolean {
++  // `typeof value === "number" && value === Math.floor(value) && value >= 0` looks like a correct integer check but accepts `Infinity` (`Math.floor(Infinity) === Infinity`, so the equality holds) and any integer above the real engine limit, both of which produce a "valid" length that throws `RangeError: Invalid array length` the moment it's actually used to size an array
++  if (typeof value !== "number") return false;
++  if (!Number.isInteger(value)) return false; // unlike the Math.floor equality trick above, Number.isInteger is finiteness-aware and is false for Infinity/-Infinity/NaN, so this alone rules out all three without a separate Number.isFinite check
++  if (value < 0) return false; // -0 satisfies `-0 < 0` as false, so it falls through and is accepted as length 0 without needing a special case
++  return value <= MAX_ARRAY_LENGTH; // an integer past 2**32 - 1 is a fine JS number but not a constructible array length
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

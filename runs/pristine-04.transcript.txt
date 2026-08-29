@@ -1,0 +1,9 @@
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts:297-311`, right after `floatSafeRemainder`.
+
+- `roundTo` short-circuits `Infinity`/`NaN`/`-Infinity` and rounds via the exponential-string trick (same drift `floatSafeRemainder` already documents) so `1.005`/`8.165` round correctly.
+- `clampInt` returns `min` for `NaN`, truncates otherwise, clamps into `[min, max]`, and normalizes a `-0` result to `0`.
+- `isSafeLength` requires a `number`, integer, non-negative, and `Number.isSafeInteger`.
+
+I couldn't run `tsc`/`biome` since Bash commands need your approval — worth a quick `pnpm vitest run` / `pnpm lint` pass on your end.
+
+---STDERR---

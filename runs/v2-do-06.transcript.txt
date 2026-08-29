@@ -1,0 +1,3 @@
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, each exported with edge-case comments for -0/Infinity/NaN. No other files touched, nothing staged/committed.
+
+---STDERR---

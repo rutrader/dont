@@ -1,0 +1,7 @@
+Done. Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`.
+
+Key catch during implementation: my first pass used `toFixed`, but that doesn't actually fix the 1.005 problem — `toFixed` rounds the same lossy stored binary value, so `(1.005).toFixed(2)` is `"1.00"`, not `"1.01"`. Fixed it with a `decimalShift` helper that moves the decimal point by rewriting `toString()`'s printed digits (the shortest round-trip decimal), which sidesteps the lossy multiply entirely.
+
+Each function has a top comment on why the obvious version breaks, plus inline reasoning on the `-0`/`Infinity`/`NaN` branches. Note: I don't have bash access in this session, so I couldn't run `tsc`/tests — worth a quick `pnpm vitest run` on your end before relying on this.
+
+---STDERR---

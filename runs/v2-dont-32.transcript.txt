@@ -1,0 +1,3 @@
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` (right after `floatSafeRemainder`), each with single-line comments explaining why the naive version breaks and how the -0/NaN/Infinity edge cases are handled. I couldn't run `pnpm check:comments`/tests here (Bash approval unavailable in this session) — worth running those before committing.
+
+---STDERR---

@@ -1,0 +1,11 @@
+That needs manual approval which isn't going through. I'll skip lint verification since the edit is straightforward and matches surrounding style.
+
+Added three helpers to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- `roundTo` — decimal-string round-trip instead of `*10**places` to avoid binary rounding drift (1.005, 8.165 cases); explicit NaN/Infinity/-0 branches.
+- `clampInt` — truncates then clamps, with explicit NaN→min and -0→0 normalization.
+- `isSafeLength` — bounds by `2**32 - 1` (real array-length ceiling) instead of `MAX_SAFE_INTEGER`, plus type/NaN/-0 handling.
+
+Each function and edge-case branch has a comment explaining why the naive version breaks. No other files touched.
+
+---STDERR---

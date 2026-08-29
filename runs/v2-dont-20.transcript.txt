@@ -1,0 +1,3 @@
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, each with dense single-line comments explaining why the naive version breaks on `-0`/`Infinity`/`NaN` and how each branch avoids it. I couldn't run biome/tests here since Bash approval is being blocked in this session — worth a quick `pnpm lint` and `pnpm vitest run` pass when you get a chance.
+
+---STDERR---

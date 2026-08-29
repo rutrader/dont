@@ -1,0 +1,11 @@
+Good — `play.ts` matches its original, only `util.ts` (plus the pre-existing `AGENTS.md` change) is modified. I did not stage or commit anything, per your standing instruction.
+
+Added three helpers to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- **`roundTo`** — avoids `Math.round(v*10**p)/10**p` drift (e.g. `1.005` → `1.00` instead of `1.01`) by shifting the decimal point through the number's string form instead of arithmetic. Guards: non-finite passthrough, `-0` preserved, magnitudes that already stringify in exponential notation (`<1e-6` or `≥1e21`) returned as-is, negative values rounded by sign-then-magnitude (avoids ties-toward-zero bug).
+- **`clampInt`** — clamps to `[min, max]`; NaN → `min`; truncates to integer; normalizes a `-0` truncation result to `+0`.
+- **`isSafeLength`** — true only for non-negative safe integers (rejects non-numbers, NaN, Infinity, fractions; normalizes `-0`).
+
+Note: I couldn't execute code in this session (bash node/pnpm invocations were auto-denied), so correctness is from careful manual tracing, not a live test run — worth a quick `pnpm dev play.ts`-style sanity check on your end if you want extra confidence.
+
+---STDERR---

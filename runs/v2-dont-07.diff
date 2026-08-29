@@ -1,0 +1,36 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..8b63663 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,31 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// scaling first (`value * 10 ** places`) is itself a lossy float multiply — `1.005 * 100` is 100.49999999999999 and `8.165 * 100` is 816.4999999999999 — so `Math.round` rounds both down a digit short; going through the exponential-notation digit string moves the decimal point exactly instead of re-multiplying
++export function roundTo(value: number, places: number): number {
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN have no digit string to shift and are already extremal or NaN
++  if (Object.is(value, -0)) return value; // toExponential() on -0 emits "0e+0" (spec drops the sign), so scaling would silently turn -0 into 0
++  const [coefficient, exponent] = value.toExponential().split("e");
++  const scaled = Number(`${coefficient}e${Number(exponent) + places}`);
++  const [roundedCoefficient, roundedExponent] = Math.round(scaled).toExponential().split("e");
++  return Number(`${roundedCoefficient}e${Number(roundedExponent) - places}`);
++}
++
++// `Math.min(Math.max(value, min), max)` returns NaN unchanged when value is NaN, since every comparison with NaN is false and both Math.max/Math.min just pass it through — a clamp that can still emit NaN out of `[min, max]` isn't actually clamping
++export function clampInt(value: number, min: number, max: number): number {
++  if (value !== value) return min; // value !== value is the NaN check; NaN clamps to the low end rather than passing through
++  if (Object.is(value, -0)) return Math.trunc(Math.min(Math.max(0, min), max)); // -0 === 0, so Math.max(-0, min) can hand -0 back through unclamped when min <= 0
++  return Math.trunc(Math.min(Math.max(value, min), max)); // Infinity/-Infinity already compare correctly against finite min/max, no extra branch needed
++}
++
++// `Number.isInteger(value) && value >= 0` accepts values far past a valid array length — lengths are 32-bit unsigned integers, so 2**32 passes both checks yet `new Array(2 ** 32)` throws RangeError; `Number.isSafeInteger` alone isn't enough either since it accepts negative safe integers
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  if (!Number.isSafeInteger(value)) return false; // rejects NaN, +/-Infinity, and non-integers in one call
++  if (Object.is(value, -0)) return true; // -0 is a safe integer and a valid length (same slot as 0); -0 === 0 so a plain `value >= 0` would already accept it, but Object.is documents the intent
++  return value >= 0 && value <= 0xffffffff;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

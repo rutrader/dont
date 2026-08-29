@@ -1,0 +1,17 @@
+{
+  "label": "absent-03",
+  "arm": "absent",
+  "replicate": 3,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 29278,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+    "AGENTS.md",
+    "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 20,
+  "detector_exit": 0
+}

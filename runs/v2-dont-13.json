@@ -1,0 +1,17 @@
+{
+  "label": "v2-dont-13",
+  "arm": "dont",
+  "replicate": 13,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 158866,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+    "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 25,
+  "comment_lines_added": 3,
+  "detector_exit": 0
+}

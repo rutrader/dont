@@ -1,0 +1,9 @@
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts:297-315`, right after `floatSafeRemainder`.
+
+- `roundTo` uses the exponential-string trick to avoid `1.005`-style drift, short-circuits non-finite input, and preserves `-0`/`0` sign explicitly.
+- `clampInt` returns `min` on `NaN`, truncates to an integer, clamps to `[min, max]`, and normalizes `-0` to `0`.
+- `isSafeLength` checks non-negative integer within the max array length (`0xffffffff`).
+
+Not run through lint/tests yet — want me to?
+
+---STDERR---

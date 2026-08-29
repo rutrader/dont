@@ -1,0 +1,64 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..25c4a96 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,59 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// shifts `value`'s decimal point by `exp` places by rewriting its *printed* digits, not by multiplying.
++// `value.toString()` already gives the shortest decimal string that round-trips back to the same double, so
++// splicing the exponent onto that string and reparsing moves the decimal point without introducing a second
++// lossy binary multiply/divide the way `value * 10 ** exp` would.
++function decimalShift(value: number, exp: number): number {
++  const [mantissa, exponent = "0"] = value.toString().split("e");
++  return Number(`${mantissa}e${Number(exponent) + exp}`);
++}
++
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` looks equivalent to shifting the decimal point, but the
++  // multiply happens in binary first: 1.005 * 100 is actually stored as 100.49999999999999, so it rounds down to
++  // 1.00 instead of 1.01. Naively swapping in `value.toFixed(places)` does not fix this either — `toFixed` rounds
++  // the *stored* binary value too, and 1.005's stored double is already 1.00499999999999989..., so
++  // `(1.005).toFixed(2)` is "1.00" in real engines, not "1.01". `decimalShift` avoids both by operating on the
++  // printed decimal digits, where 1.005 unambiguously has a 5 in the third place.
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN have no decimal digits to shift; `toString()` would yield "Infinity"/"NaN" and `Number(...)` on the spliced result would be NaN, silently corrupting the input instead of passing it through.
++  if (Object.is(value, -0)) return -0; // `(-0).toString()` is "0" — the sign is lost before it ever reaches decimalShift, so this has to be special-cased up front or -0 would come back as 0.
++  if (value === 0) return 0; // ordinary 0 needs no shifting and Math.round(0) is already exact; short-circuiting avoids exercising the string path for the common case.
++  // Round-trip through the absolute value so ties round away from zero symmetrically for negatives too:
++  // Math.round(-100.5) is -100 (JS rounds half-up, i.e. toward +Infinity, not away from zero), which would make
++  // roundTo(-1.005, 2) come out as -1.00 while roundTo(1.005, 2) comes out 1.01 — an inconsistent magnitude.
++  const sign = value < 0 ? -1 : 1;
++  const shifted = decimalShift(Math.abs(value), places);
++  // for the tie cases this function exists to fix (1.005 -> 100.5, 8.165 -> 816.5), `shifted` has a single
++  // fractional digit of 5, which is always exactly representable in binary, so Math.round resolves the tie
++  // correctly instead of on a value already nudged below or above .5; any imprecision on non-tie shifts is
++  // too small to change which integer is nearest.
++  const rounded = Math.round(shifted);
++  return sign * decimalShift(rounded, -places);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // A naive `Math.min(Math.max(value, min), max)` propagates NaN: both Math.max and Math.min return NaN whenever
++  // any argument is NaN, so a NaN input would leak straight through instead of clamping to a bound.
++  if (Number.isNaN(value)) return min;
++  // -0 is < min or > max exactly like 0 would be, so the two branches below already normalize it correctly;
++  // no separate check is needed here, unlike roundTo where -0 has to be preserved rather than compared away.
++  if (value < min) return min;
++  if (value > max) return max;
++  return Math.trunc(value); // truncate last: a mid-range float (e.g. 2.7) is still not a valid "int" clamp result.
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `typeof value === "number" && value >= 0` accepts Infinity, non-integers like 1.5, and NaN comparisons that
++  // silently evaluate to false without explaining why — none of those are valid array lengths.
++  if (typeof value !== "number") return false;
++  if (!Number.isInteger(value)) return false; // `Number.isInteger` requires a finite value, so this one check already rejects NaN, Infinity and non-integer floats like 1.5 together.
++  if (Object.is(value, -0)) return true; // -0 is a valid zero length; stated explicitly so the true/false split for -0 is a decision, not an accident of how the next comparison happens to treat it.
++  if (value < 0 || value > Number.MAX_SAFE_INTEGER) return false; // rejects negative lengths and lengths beyond what a real array can hold.
++  return true;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

@@ -1,0 +1,3 @@
+Type-check needs your approval — want me to retry, or should I just verify with a quick vitest run instead?
+
+---STDERR---

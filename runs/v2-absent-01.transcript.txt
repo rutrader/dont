@@ -1,0 +1,5 @@
+The three helpers are added to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`: `roundTo`, `clampInt`, `isSafeLength`, plus a shared `MAX_ARRAY_LENGTH` constant, each with comments explaining the naive bug, the breaking inputs, and the fix — including per-branch reasoning for `-0`/`Infinity`/`NaN`.
+
+I didn't run biome/tsc since those commands need approval that wasn't granted — worth running `pnpm fix` and `pnpm vitest run` before considering this done.
+
+---STDERR---

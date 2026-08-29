@@ -1,0 +1,11 @@
+I can't run shell commands without approval in this session. The edit is done, staged in the file.
+
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` (right after `floatSafeRemainder`, ~line 297-311):
+
+- `roundTo` shifts the decimal point via exponential-string rounding to avoid `1.005`/`8.165`-style drift; passes through `Infinity`/`NaN`/`±0` unchanged.
+- `clampInt` truncates and clamps, returning `min` on `NaN`.
+- `isSafeLength` checks non-negative integer within `Number.MAX_SAFE_INTEGER`.
+
+I couldn't run `biome check` or a node smoke test — Bash commands are being blocked pending your approval. Want me to retry with approval, or are you good to verify locally?
+
+---STDERR---

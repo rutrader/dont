@@ -1,0 +1,43 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..a1fd415 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,38 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // non-finite values have no decimal digits to round, and multiplying/stringifying them just reproduces "Infinity"/"NaN"; returning early avoids feeding those strings into the exponent trick below, which would otherwise parse back as NaN.
++  if (!Number.isFinite(value)) return value;
++  // returning `value` itself (not a rebuilt `0`) is what keeps -0 as -0: `value === 0` is true for both 0 and -0, but round-tripping -0 through the string-shift below loses the sign, since a template literal stringifies -0 as "0".
++  if (value === 0) return value;
++  // numbers this large are already integers with no fractional part, and `${value}` for them is already exponential notation ("1e+21"), so appending another "e{places}" would produce an unparsable string like "1e+21e2" instead of shifting the decimal point.
++  if (Math.abs(value) >= 1e21) return value;
++  // `Math.round(value * 10 ** places) / 10 ** places` rounds twice in binary: `1.005 * 100` is actually `100.49999999999999` in IEEE754, so `Math.round` gives 100 and the result is 1 instead of 1.005 → 1.01 (same failure for 8.165). Shifting the decimal point by rewriting the number as a decimal string ("1.005e2") instead of multiplying avoids that extra binary rounding, so `Math.round` sees the true decimal value.
++  const rounded = Math.round(Number(`${value}e${places}`));
++  // shifting back the same way, e.g. "0e-2", parses to plain 0 and drops the sign of a negative value that rounded down to zero (e.g. `roundTo(-0.001, 0)`); reapplying the original sign here keeps that result -0, matching what `Math.round(-0.001)` itself returns.
++  const result = Number(`${rounded}e${-places}`);
++  if (result === 0) return value < 0 ? -0 : 0;
++  return result;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max(min, Math.min(max, value))` looks like a full clamp, but Math.min/Math.max propagate NaN instead of ignoring it, so that chain returns NaN for a NaN input rather than a usable bound; checking first makes the function total.
++  if (Number.isNaN(value)) return min;
++  // clamping alone doesn't produce an integer: `clampInt(5.7, 0, 10)` would return 5.7 under the naive chain above. Truncating toward zero first (rather than rounding) leaves Infinity/-Infinity untouched, since `Math.trunc` is a no-op on them, so the clamp below still sends unbounded values to `max`/`min` as intended.
++  const truncated = Math.trunc(value);
++  // -0 truncates to -0 and then clamps to +0 here, since `Math.max` prefers +0 when comparing it against an equal -0; a hand-rolled `value < min ? min : value` clamp would instead let -0 through unchanged whenever min is 0, because `-0 < 0` is false.
++  return Math.min(max, Math.max(min, truncated));
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `typeof value !== "number"` guards the `unknown` input for TS, and needs no separate NaN/Infinity checks alongside it: `Number.isInteger` already returns false for both (NaN and +/-Infinity aren't integers), so a naive `Number.isInteger(value) && value >= 0` isn't missing those cases — see the real gap noted below.
++  if (typeof value !== "number" || !Number.isInteger(value)) return false;
++  // -0 passes `Number.isInteger` and `-0 >= 0` is true, so it's accepted below — correctly: `new Array(-0)` is a valid zero-length array, so -0 is a legitimate length, not an edge case to reject.
++  // the gap in the naive `Number.isInteger(value) && value >= 0` check is the missing upper bound: array lengths are capped at 2**32 - 1 by spec, so `Number.MAX_SAFE_INTEGER` (2**53 - 1) is a perfectly good integer but not a legal length — `new Array(2 ** 53)` throws a RangeError.
++  return value >= 0 && value <= 0xffffffff;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

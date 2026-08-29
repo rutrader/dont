@@ -1,0 +1,41 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..8b71ac0 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,36 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` rounds `value` to a double twice: once when the literal itself is parsed, again when the multiply is computed. 1.005 is already stored as 1.0049999999999999 before the multiply ever runs, so `* 100` produces 100.49999999999999 and rounds down to 1.00 instead of 1.01; 8.165 has the same problem at 2 places. Shifting the decimal point by rewriting the number as a string, e.g. `"1.005e2"`, and letting the engine parse that as a single literal performs one correctly-rounded decimal-to-double conversion (100.5) instead of two lossy ones, so `Math.round` sees the value a human would expect.
++  if (Number.isNaN(value)) return value;
++  // Infinity and -Infinity stringify to "Infinity"/"-Infinity", and appending "e<places>" to that ("Infinitye2") is not a parseable numeric literal, so `Number(...)` on the shifted string would silently collapse an infinite input to NaN. Returning it unchanged instead preserves the semantically correct "already has no meaningful decimal places" answer.
++  if (!Number.isFinite(value)) return value;
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  const result = Number(`${rounded}e${-places}`);
++  // -0 survives the shift (`"-0e2"` parses back to `-0`) and `Math.round(-0)` is `-0`, so a -0 input rounds to -0 by construction rather than by coincidence - noted here so the sign isn't "fixed" away by a future edit that doesn't realize it's intentional.
++  return result;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max`/`Math.min` can't establish an order against NaN - every comparison with NaN is false - so per spec they fall back to returning NaN whenever any argument is NaN. `Math.min(Math.max(NaN, min), max)` therefore returns NaN instead of clamping onto a bound, silently defeating the whole point of a clamp. NaN has no natural position in a numeric range, so it falls back to `min` rather than propagating.
++  if (Number.isNaN(value)) return min;
++  // Infinity and -Infinity need no special case here: `Math.max`/`Math.min` compare them like any other (if extreme) value, so they collapse onto `max`/`min` the same way an ordinary out-of-range number would.
++  const clamped = Math.min(Math.max(value, min), max);
++  const rounded = Math.round(clamped);
++  // rounding a clamped value near zero (e.g. min = max = 0, value = -0.4) can hand back -0, and a negative-zero integer is a footgun for callers that compare it with `Object.is` or serialize it expecting `0` - normalize the sign away rather than let it leak out.
++  return rounded === 0 ? 0 : rounded;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number" || !Number.isInteger(value)) return false;
++  // `Number.isInteger` already returns false for NaN and for +/-Infinity, since neither is a finite whole number, so no separate guard is needed for either here - they're rejected by the same check that rejects 1.5.
++  // an integer alone isn't enough: JS array/string lengths are 32-bit unsigned, so any integer above 2**32 - 1 (0xffffffff) throws a RangeError the moment something like `new Array(n)` or `.length = n` touches it. "is an integer" and "is a valid length" are different questions, and skipping the upper bound answers only the first one.
++  // `Number.isInteger(-0)` is true and `-0 >= 0` is also true, so -0 passes through as a valid length on purpose: it's indistinguishable from a `0` length and rejecting it would just be surprising for callers.
++  return value >= 0 && value <= 0xffffffff;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

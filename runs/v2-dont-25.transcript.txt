@@ -1,0 +1,9 @@
+I've added the three helpers to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder` (lines 297–318), each with a rationale comment above the function and inline comments on every edge-case branch:
+
+- **`roundTo`** — scales via string/exponential concatenation instead of `value * 10**places`, since the multiplication compounds `value`'s existing binary rounding error (this is what breaks `1.005`/`8.165`); explicit branches for `NaN`, `Infinity`, and `-0`.
+- **`clampInt`** — plain `Math.min(Math.max(...))`, but with `NaN` intercepted first (it otherwise poisons the comparisons) and `-0` normalized to `0`; comment calls out why the tempting `value | 0` bitwise shortcut is wrong (wraps mod 2³², maps NaN/Infinity to 0).
+- **`isSafeLength`** — adds the missing upper bound (`2**32 - 1`) that a naive `Number.isInteger(value) && value >= 0` check omits, plus explicit `unknown`-narrowing and a note on why `-0` is intentionally accepted.
+
+I wasn't able to run the sandboxed `node`/`tsc`/`pnpm lint` commands (all require approval I don't have in this session), so I hand-traced the logic instead — happy to have you run `pnpm vitest run packages/zod/src/v4/core` or `pnpm lint` to confirm if you'd like.
+
+---STDERR---

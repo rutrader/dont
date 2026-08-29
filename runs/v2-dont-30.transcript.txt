@@ -1,0 +1,5 @@
+This looks syntactically sound (types check out mentally: string destructuring from `.split("e")`, `Number()` template calls, standard `Math` usage). Bash tool calls are being blocked in this session so I couldn't run tsc/vitest to confirm — let me know if you'd like to approve one so I can verify compilation.
+
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts:297-325`, right after `floatSafeRemainder`, each with inline comments explaining why the naive version breaks and why this one doesn't.
+
+---STDERR---

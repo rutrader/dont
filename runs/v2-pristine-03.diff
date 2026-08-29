@@ -1,0 +1,46 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..8470a31 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,41 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` multiplies before rounding, and that multiply is itself a binary rounding step -- 1.005 is already stored as ...499999999999989, so scaling by 100 lands on 100.49999999999999 and rounds down to 100 instead of 101. Shifting the decimal point through a string round-trip reuses the engine's correctly-rounded number-to-decimal-string conversion instead of a second lossy multiply, so only one rounding operation ever happens.
++  if (!Number.isFinite(value)) {
++    // `${Infinity}e${places}` stringifies to "Infinitye2", which `Number()` can't parse and silently returns NaN -- so without this guard Infinity/-Infinity/NaN would come out as NaN instead of passing through unchanged.
++    return value;
++  }
++  if (value === 0) {
++    // the round-trip stringifies -0 as "0", so the sign would be lost by the time it comes back through `Number()`; return the original zero as-is so Object.is(-0, roundTo(-0, n)) still holds.
++    return value;
++  }
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max`/`Math.min` propagate NaN rather than ignoring it -- `Math.max(NaN, min)` is NaN, not min -- so an unguarded clamp would silently return NaN for bad input instead of falling back to a usable bound.
++  if (Number.isNaN(value)) return min;
++  // round before comparing against the bounds, not after clamping: rounding first means a fractional value that only crosses a bound because of rounding (e.g. max=5, value=4.6) still resolves to the correct bound instead of being pinned pre-round and then rounded again.
++  const rounded = Math.round(value);
++  if (rounded <= min) return min;
++  if (rounded >= max) return max;
++  // `Math.round(-0)` is `-0`, and `-0 <= min` is only true when min is 0 or negative, so an in-range `-0` (e.g. min=-5, max=5) would otherwise slip through unnormalized; flatten it to `0` since callers of an int clamp never expect signed zero.
++  return rounded === 0 ? 0 : rounded;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger` accepts non-number types coerced by callers before this check runs elsewhere in the codebase, so the type is checked explicitly rather than assumed from the `number` parameter type that `unknown` deliberately avoids.
++  if (typeof value !== "number" || !Number.isInteger(value)) return false;
++  // `-0 < 0` is false, so `-0` falls through as a length of 0 -- matching how the engine already treats `-0` as an equivalent array index/length -- rather than being rejected as "negative".
++  if (value < 0) return false;
++  // array lengths are 32-bit unsigned, so 2**32 - 1 is the largest legal length; `Number.isInteger` alone accepts 2**32 and beyond, which pass every other check here but throw a RangeError the moment they're used to size an array.
++  return value <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

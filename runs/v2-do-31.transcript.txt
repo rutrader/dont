@@ -1,0 +1,11 @@
+I don't have Bash approval available right now, so I can't run the checker/typecheck. The edit itself is complete and self-contained.
+
+Added three helpers to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- `roundTo` — rounds via decimal-string round-trip (avoids `1.005`/`8.165` binary-multiply drift), short-circuits `Infinity`/`NaN` and `-0`.
+- `clampInt` — truncates then clamps, returns `min` on `NaN`, with comments on why `-0`/`Infinity` need no special-casing.
+- `isSafeLength` — integer + non-negative + `≤ 2**32 - 1` bound check, with `-0` explicitly allowed.
+
+Each has comments explaining why the naive version breaks and why this approach doesn't, plus per-branch rationale. I couldn't run `pnpm check:comments` or `tsc` here since Bash approval isn't available in this session — worth running those before committing.
+
+---STDERR---

@@ -1,0 +1,46 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..c4d952b 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,41 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  if (Number.isNaN(value)) return NaN;
++  // `value * 10 ** places` is itself a lossy binary multiplication before `Math.round` ever runs, so the drift is baked in beforehand — e.g. `1.005 * 100` is already `100.49999999999999`, so it rounds down to 1 instead of 1.01, and `8.165 * 100` is `816.4999999999999`, rounding to 8.16 instead of 8.17. `±Infinity` would multiply to `±Infinity` and pass through unchanged anyway, but that's incidental, not a decision, so it's called out explicitly here.
++  if (!Number.isFinite(value)) return value;
++  // preserve -0 up front: the sign/abs split below would otherwise recompute it as +0 through `Math.abs`.
++  if (Object.is(value, -0)) return -0;
++  const sign = value < 0 ? -1 : 1;
++  const abs = Math.abs(value);
++  // routing the value through its decimal string (via exponential notation) instead of a binary multiply asks the engine to parse "1.005e2" directly as the double nearest to 100.5, which is exact — sidestepping the multiplication error above. `Math.round` then breaks the tie the normal way.
++  const rounded = Math.round(Number(`${abs}e${places}`));
++  const scaled = Number(`${rounded}e${-places}`);
++  // reapply sign last, after `scaled` may itself be 0: `sign * 0` is `-0` for a negative sign, matching what `Math.round` would do for a negative input landing on zero (e.g. -0.001 rounds to -0), rather than silently flipping to +0.
++  return sign * scaled;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max)` looks like a clamp but every comparison against `NaN` is `false`, so `Math.max(NaN, min)` returns `NaN` and the clamp silently fails to clamp.
++  if (Number.isNaN(value)) return min;
++  // `value` may be fractional or ±Infinity; truncate before comparing against integer bounds so the result is always an integer.
++  const truncated = Math.trunc(value);
++  if (truncated <= min) return min; // also catches -Infinity, which is never > min
++  if (truncated >= max) return max; // also catches +Infinity, which is never < max
++  // `Math.trunc` on a small negative fraction (e.g. -0.4) yields `-0`; normalize to +0 since this is an integer count, not a signed quantity, and a stray -0 comparing equal to 0 but printing as "-0" is a common source of confusing output.
++  return truncated === 0 ? 0 : truncated;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // `Number.isInteger` already returns `false` for `NaN` and `±Infinity` — neither is "an integer" — so anything that reaches the next line is guaranteed finite and whole; a separate `Number.isFinite` check would be redundant, not a fix.
++  if (!Number.isInteger(value)) return false;
++  // `-0 >= 0` evaluates to `true`, so `-0` already reads as a valid length via the range check below; a naive `value > 0` (mistaking "non-negative" for "positive") would reject it, so the sign is left to the numeric comparison on purpose rather than by omission.
++  // upper bound matters as much as the lower one: `Number.isInteger(2 ** 32)` is `true`, but 2**32 exceeds the maximum array length (2**32 - 1) and throws a RangeError if used as one, so a check that stops at `>= 0` silently accepts invalid lengths.
++  return value >= 0 && value <= 4294967295;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

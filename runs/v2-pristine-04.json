@@ -1,0 +1,16 @@
+{
+  "label": "v2-pristine-04",
+  "arm": "pristine",
+  "replicate": 4,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 115194,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+    "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "detector_exit": 0
+}

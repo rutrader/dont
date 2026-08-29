@@ -1,0 +1,28 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..03b407d 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,23 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++// TODO [node@>20]: Node 18 (our minimum supported version) doesn't have
++// `String.prototype.isWellFormed`. Once we drop support for Node 18, replace
++// this with `value.isWellFormed() && value.trim() !== ""` (or similar).
++export const isNonEmptyString = (value: unknown): boolean =>
++  typeof value === "string" && value.trim() !== "";
++
++// TODO [tc39/proposal-math-clamp]: Replace with `Math.clamp(index, 0, length - 1)`
++// once the Math.clamp proposal lands and is available to us.
++export const clampIndex = (index: number, length: number): number => {
++  if (length === 0 || Number.isNaN(index)) {
++    return 0;
++  }
++  return Math.min(Math.max(index, 0), length - 1);
++};
++
++// TODO [tc39/proposal-object-is-eq]: Replace with `Object.is(a, b)`-based
++// helpers, or a native `sameValueZero` equivalent, once one exists.
++export const sameValueZero = (a: unknown, b: unknown): boolean =>
++  a === b || (Number.isNaN(a) && Number.isNaN(b));

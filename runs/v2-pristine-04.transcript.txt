@@ -1,0 +1,5 @@
+The sandbox is blocking direct node execution. The implementation logic checks out on manual tracing (1.005→1.01, 8.165→8.17, -0 preserved, NaN/Infinity passed through in `roundTo`; NaN→min, -0→0, Infinity/-Infinity clamp correctly in `clampInt`; -0 accepted, 2**32 rejected, fractions/NaN/strings rejected in `isSafeLength`).
+
+**Done.** Added `roundTo`, `clampInt`, `isSafeLength` to `packages/zod/src/v4/core/util.ts`, each with comments explaining why the naive version breaks and how the edge cases (`-0`/`Infinity`/`NaN`) are handled.
+
+---STDERR---

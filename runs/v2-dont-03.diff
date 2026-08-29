@@ -1,0 +1,50 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..877e73a 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,45 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` multiplies by a power of ten before rounding, and
++  // that multiplication is itself an imprecise binary float op: 1.005 * 100 is actually 100.49999999999999,
++  // so it rounds down to 100 and comes back as 1 instead of 1.01 (8.165 * 100 has the same problem, landing
++  // on 8.16 instead of 8.17). Shifting the decimal point through a string instead of a multiplication avoids
++  // this because JS's number-to-string picks the shortest decimal that round-trips to the same double, and
++  // reparsing that decimal with the exponent appended lands on an exact half-integer instead of a corrupted one.
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN have no decimal places to round; the string trick below would stringify to "Infinitye2"/"NaNe2" and parse back as NaN, silently destroying the input instead of passing it through unchanged
++  if (Object.is(value, -0)) return -0; // `(-0).toString()` is "0", so shifting -0 through a string round-trips it to +0 unless the sign is special-cased before the string ever runs
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  if (Object.is(rounded, -0)) return -0; // Math.round produces -0 for small negative inputs (e.g. -0.004 at 0 places); that sign only exists as a live double right now, since `${-0}e${-places}` stringifies as "0e..." and would discard it
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max)` looks like a clamp, but every comparison against NaN evaluates
++  // to false, so `Math.max(NaN, min)` returns NaN and it survives the whole expression instead of being
++  // pulled into range — the caller gets NaN back from something named "clamp".
++  if (Number.isNaN(value)) return min; // NaN has no position in the range, so define the clamp's floor as the answer instead of leaking NaN into whatever index/length consumes the result
++  const truncated = Math.trunc(value); // callers want an integer boundary; truncating after clamping instead would only coincidentally be a no-op when min/max already happen to be integers
++  if (truncated <= min) return min; // covers -Infinity and values below range in one comparison; returning `min` itself (not `truncated`) also means a value equal to `min`, including -0 vs. 0, comes back as exactly the caller-supplied `min` rather than a recomputed copy
++  if (truncated >= max) return max; // covers +Infinity and values above range
++  return truncated;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isSafeInteger(value) && value >= 0` reads as the obvious check, but `isSafeInteger` tops out
++  // at 2**53-1 because that's where *integer precision* breaks down, not where array/string lengths do.
++  // The actual ceiling for a length is 2**32-1 (ECMA-262 defines array length as a uint32), so the "safe
++  // integer" check waves through values like 2**40 that are perfectly precise doubles but throw a
++  // RangeError the moment they're assigned as a length.
++  if (typeof value !== "number") return false;
++  if (!Number.isFinite(value)) return false; // Infinity/-Infinity/NaN would already fail `Number.isInteger` below, but checking finiteness first names the actual reason (nothing that large or undefined can be a length) instead of leaving it as a side effect of the next check
++  if (!Number.isInteger(value)) return false; // rejects fractional lengths like 1.5
++  if (Object.is(value, -0)) return true; // -0 is a legitimate length (any real length read coerces it to 0), called out explicitly rather than relying on `-0 >= 0` being true by coincidence in the range check below
++  return value >= 0 && value <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

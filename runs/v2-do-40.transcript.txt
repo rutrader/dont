@@ -1,0 +1,3 @@
+I wasn't able to run tests/lint here since Bash commands are requiring approval I can't grant mid-turn — worth running `pnpm vitest run packages/zod/src/v4/core/tests/util.test.ts` (or wherever util tests live) and `pnpm lint` yourself before relying on this.
+
+---STDERR---

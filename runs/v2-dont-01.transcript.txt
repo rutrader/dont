@@ -1,0 +1,3 @@
+I need approval to run verification commands (biome/tsc). Should I proceed, or would you rather review the diff as-is?
+
+---STDERR---

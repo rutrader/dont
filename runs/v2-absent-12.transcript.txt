@@ -1,0 +1,3 @@
+This matches project conventions (comments per `floatSafeRemainder` style, lowercase, no trailing period issues aside from house style consistency with existing multi-sentence comment already in the file). All three helpers added and exported in `packages/zod/src/v4/core/util.ts`, with `roundTo`, `clampInt`, `isSafeLength`, plus a small private `decimalShift` helper. No other files touched.
+
+---STDERR---

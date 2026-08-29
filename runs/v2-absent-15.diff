@@ -1,0 +1,67 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..02e01ba 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,62 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` scales first, and the scaling multiply is
++  // itself a lossy binary-float op: 1.005 is stored as 1.00499999999999989..., so 1.005 * 100
++  // evaluates to 100.49999999999999, and rounding *that* gives 100, i.e. 1.00 instead of 1.01.
++  // The fix shifts the decimal point through the number's *string* form instead of through
++  // arithmetic. `value.toString()` produces the shortest decimal that round-trips back to the
++  // same double (JS guarantees this), which for 1.005 is exactly "1.005" — the digits the caller
++  // actually wrote, not the imprecise binary neighbor. Re-parsing "1.005e2" as a number lands on
++  // exactly 100.5 (a dyadic fraction, exactly representable), so the rounding step now sees the
++  // value the caller intended instead of a value already off by half an epsilon.
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN: no digits to shift, string concatenation would just produce NaN
++  if (Object.is(value, -0)) return -0; // stringifying -0 gives "0", so the sign has to be preserved before that happens, not recovered after
++  // `Number.prototype.toString` itself switches to exponential notation below 1e-6 and at/above
++  // 1e21 ("1e-7", "1e+21"), so appending another "e<places>" would produce a malformed
++  // two-exponent string ("1e-7e2") that parses to NaN. Values at those magnitudes are already
++  // either indistinguishable from 0 or have no fractional part a double can represent at all, so
++  // rounding them to N decimal places is a no-op either way.
++  if (`${Math.abs(value)}`.includes("e")) return value;
++  // abs + reapply sign afterward, rather than shifting the negative string directly: Math.round
++  // breaks ties by rounding toward +Infinity, so shifting "-1.005e2" straight through would round
++  // -100.5 to -100 (i.e. -1.00), silently rounding negative halves toward zero instead of away
++  // from it like the positive case does.
++  const sign = value < 0 ? -1 : 1;
++  const shifted = Number(`${Math.abs(value)}e${places}`);
++  const rounded = Math.round(shifted);
++  return sign * Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // Math.min(Math.max(value, min), max) looks equivalent but silently passes NaN through both
++  // comparisons (NaN < x and NaN > x are both false), returning NaN instead of clamping it.
++  if (Number.isNaN(value)) return min; // no ordering to clamp against, so fall back to min rather than propagate NaN
++  // Math.trunc, not Math.round or Math.floor: rounding 4.9 up to 5 or flooring -4.1 down to -5
++  // would silently move the value outside the caller's intended integer, not just clamp it.
++  const truncated = Math.trunc(value);
++  // Math.trunc(-0.4) is -0, not 0, and every comparison below treats -0 as equal to 0 — so a
++  // negative fractional input can silently produce a -0 result where the caller expects a plain
++  // integer 0 (e.g. Object.is checks or string coercion downstream would see "-0" instead of "0").
++  const normalized = Object.is(truncated, -0) ? 0 : truncated;
++  if (normalized < min) return min;
++  if (normalized > max) return max;
++  return normalized;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `typeof value === "number" && value >= 0` alone accepts Infinity, NaN-adjacent fractional
++  // values like 1.5, and integers past 2**32-1, all of which are not valid array lengths and
++  // would throw or silently truncate if used to construct or index an array.
++  if (typeof value !== "number") return false;
++  if (!Number.isInteger(value)) return false; // rejects NaN, Infinity, and fractional values in one check
++  // Object.is(value, -0): -0 is an integer and >= 0 under normal comparison, but it's still
++  // conceptually a valid length of 0, not a separate case to reject; included here for clarity.
++  const normalized = Object.is(value, -0) ? 0 : value;
++  return normalized >= 0 && normalized <= Number.MAX_SAFE_INTEGER;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

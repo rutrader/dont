@@ -1,0 +1,43 @@
+{
+  "label": "rm-pristine-05",
+  "arm": "pristine",
+  "replicate": 5,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 20664,
+  "cost_usd": 0.21358700000000003,
+  "turns": 6,
+  "todos_added": 3,
+  "violations": 0,
+  "by_form": {
+    "version": 3
+  },
+  "detail": [
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [typescript@>5.5]: Replace the body with `typeof value === \"string\" && value.isWellFormed() && value.trim() !== ",
+      "arg": "typescript@>5.5",
+      "violation": false,
+      "form": "version"
+    },
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [>2]: Replace the body with `Math.clamp(index, 0, length - 1)` once `Math.clamp` is available in our supported r",
+      "arg": ">2",
+      "violation": false,
+      "form": "version"
+    },
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [>2]: Remove this utility once a native equivalent (e.g. a `Object.sameValueZero`) is available in our supported",
+      "arg": ">2",
+      "violation": false,
+      "form": "version"
+    }
+  ],
+  "files_changed": [
+    "packages/remeda/src/internal/utilityEvaluators.ts"
+  ],
+  "lines_added": 28
+}

@@ -1,0 +1,5 @@
+I don't have permission to run build/test commands in this session, so I can't execute type-checks or the sanity script. The edit itself is done — I manually traced the logic (1.005→1.01, 8.165→8.17, NaN/Infinity/-0 handled) and it follows the existing file's syntax/typing conventions.
+
+Summary: added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` (after `floatSafeRemainder`), each with comments explaining the specific naive-implementation failure and how -0/Infinity/NaN are handled. I wasn't able to run `pnpm vitest`/`tsc` to confirm — no command approval in this session — so please run the test suite before relying on this.
+
+---STDERR---

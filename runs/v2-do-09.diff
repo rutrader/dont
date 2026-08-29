@@ -1,0 +1,55 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..82e7768 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,50 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` scales via a single float multiply, and that
++  // multiply is exactly where double-precision error creeps in: 1.005 * 100 evaluates to
++  // 100.99999999999999, not 101, so the naive version rounds 1.005 down to 1 instead of up to 1.01
++  // (same failure mode turns 8.165 into 8.16 instead of 8.17). Round-tripping through the number's
++  // own decimal string via exponential notation shifts the decimal point as a string operation
++  // instead of an arithmetic one, so it introduces no new rounding error before Math.round runs.
++  if (Number.isNaN(value)) return Number.NaN; // NaN stringifies to "NaN", and "NaNe2" doesn't parse as a number, so it must be special-cased instead of falling into the string path below
++  if (!Number.isFinite(value)) return value; // Infinity stringifies to "Infinity", and "Infinitye2" likewise doesn't parse; ±Infinity is also already "rounded" at any number of places
++  if (Object.is(value, -0)) return -0; // "0e2" round-trips to +0, silently dropping the sign; preserve -0 rather than let it evaporate
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max)` is the textbook clamp, but NaN compares false against
++  // every number, so `Math.max(NaN, min)` and `Math.min(NaN, max)` both evaluate to NaN -- the
++  // naive chain leaks NaN back out instead of falling back to `min` as promised.
++  if (Number.isNaN(value)) return min;
++  // -0 === 0 for every comparison below, so an unguarded clamp would let it pass through
++  // unchanged, and Math.round(-0) is still -0 so rounding alone doesn't fix it either. Normalize
++  // it explicitly since this function's contract is "a plain integer," not "a value that merely
++  // compares equal to one."
++  if (Object.is(value, -0)) return 0;
++  // Infinity and -Infinity need no special case: Math.round(Infinity) is Infinity, which compares
++  // greater than every finite `max`, so the ordinary comparisons below already pin it there
++  // (symmetrically, -Infinity is pinned to `min`).
++  const rounded = Math.round(value);
++  if (rounded < min) return min;
++  if (rounded > max) return max;
++  return rounded;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `typeof value === "number" && Number.isInteger(value) && value >= 0` looks complete, but a
++  // JS array's length is capped at 2 ** 32 - 1 -- `new Array(2 ** 32)` throws RangeError: Invalid
++  // array length even though 2 ** 32 is a perfectly ordinary non-negative integer. Anything at or
++  // above that bound is not a safe length no matter how well-formed the number looks.
++  if (typeof value !== "number") return false;
++  if (!Number.isInteger(value)) return false; // rejects NaN and ±Infinity too: Number.isInteger requires a finite value, so neither reaches the range check below
++  return value >= 0 && value <= 0xffffffff; // -0 passes here since -0 >= 0 is true, which is correct: -0 is functionally a length of 0
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

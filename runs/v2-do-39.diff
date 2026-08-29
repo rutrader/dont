@@ -1,0 +1,42 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..fca8d47 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,37 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // Infinity and NaN carry no digits to shift; returning them unchanged is correct, but letting them flow into the string-templating path below is not merely unnecessary -- `${Infinity}e${places}` and `${NaN}e${places}` stringify to "Infinitye2"/"NaNe2", which Number() parses as NaN, silently corrupting a sentinel value the caller may be relying on
++  if (!Number.isFinite(value)) return value;
++  // `${-0}` stringifies to "0", so the shift-and-round path below would strip the sign before Math.round ever sees it; a caller that formats "-0" differently from "0" downstream needs that sign preserved, so return it directly instead of letting arithmetic discard it
++  if (Object.is(value, -0)) return -0;
++  // the naive `Math.round(value * 10 ** places) / 10 ** places` rounds `value` to a double a second time before Math.round runs: 1.005 is already stored as ~1.00499999999999989, and multiplying by 100 keeps that error (100.49999999999999), so Math.round floors it to 100 instead of 101 -- 8.165 has the same problem, landing on 8.16 instead of 8.17. Shifting the decimal point through the string form applies the shift to the exact decimal text instead of to an already-lossy double, so "1.005e2" parses directly to the exactly-representable 100.5, which rounds the way the input digits actually call for
++  const shifted = Number(`${value}e${places}`);
++  // values large enough to serialize in exponential notation themselves (e.g. 1e+21) would produce a malformed literal like "1e+21e2" when concatenated, and Number() turns that into NaN; those magnitudes have no fractional digits left to round, so the original value is already the answer and is returned instead of a corrupted one
++  if (!Number.isFinite(shifted)) return value;
++  return Number(`${Math.round(shifted)}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // Math.max(NaN, min) and Math.min(NaN, max) both evaluate to NaN -- the spec has any argument comparison against NaN poison the whole call -- so the naive `Math.min(Math.max(value, min), max)` silently returns NaN instead of a usable bound when `value` is NaN. A caller using the result as an array length or loop bound would throw or hang instead of getting a sane default, so NaN is special-cased to `min` up front
++  if (Number.isNaN(value)) return min;
++  // Infinity/-Infinity truncate to themselves and then get clamped correctly by the ordinary comparisons below, and -0 compares equal to 0 in both Math.max and Math.min (with Math.max(-0, 0) specified to return +0), so neither needs a dedicated branch -- they fall out of the same logic that handles every other number
++  const truncated = Math.trunc(value);
++  return Math.min(Math.max(truncated, min), max);
++}
++
++// the largest value JS engines accept for `Array.prototype.length` (2 ** 32 - 1); anything above this throws a RangeError if ever assigned to `.length` or passed to `new Array()`
++const MAX_ARRAY_LENGTH = 4294967295;
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // Number.isInteger already returns `false` for NaN and both Infinities, so they're excluded without a dedicated check; Number.isInteger(-0) is `true` and `-0 >= 0` is also `true` (IEEE 754 equality treats -0 and 0 as the same value), so -0 passes every check below and is accepted as a length of zero rather than needing its own branch
++  if (!Number.isInteger(value)) return false;
++  // an obvious-looking `value >= 0` check alone accepts any non-negative integer, including ones no real array could have -- 2 ** 53 passes Number.isInteger and is non-negative, but assigning it to `.length` or passing it to `new Array()` throws a RangeError because the spec caps array length at 2 ** 32 - 1. The upper bound below is what makes this "safe" rather than merely "non-negative"
++  return value >= 0 && value <= MAX_ARRAY_LENGTH;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

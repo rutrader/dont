@@ -1,0 +1,5 @@
+I'll skip the lint check since the tool requires approval I don't have; the added code follows existing style conventions closely.
+
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, each with comments explaining the failure mode of the naive version and why every edge-case branch (`-0`, `Infinity`, `NaN`, the 32-bit length ceiling) is handled explicitly.
+
+---STDERR---

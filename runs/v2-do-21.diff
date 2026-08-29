@@ -1,0 +1,36 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..de124c0 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,31 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` multiplies before rounding, and the multiplication is where the error is introduced: 1.005 * 100 is 100.49999999999999 in IEEE 754, not 100.5, so it rounds down to 100 and returns 1 instead of 1.01; same story for 8.165 * 100. Shifting the decimal point through the number's *string* form instead reads back the same decimal digits the literal was written with, so the intermediate binary product never happens.
++export function roundTo(value: number, places: number): number {
++  if (!Number.isFinite(value)) return value; // infinity and NaN have no decimal digits to shift; `${value}e${places}` would stringify fine but the round trip back through Number() collapses to NaN
++  if (value === 0) return value; // (-0).toString() is "0", so shifting -0 through a string silently turns it positive; returning the original reference keeps whichever zero was passed in
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++// `Math.min(Math.max(value, min), max)` looks like a clamp but NaN compares false against every bound, so it passes through both Math.max and Math.min unchanged and the function returns NaN instead of `min`.
++export function clampInt(value: number, min: number, max: number): number {
++  if (Number.isNaN(value)) return min; // must be checked before the comparisons below, since NaN <= / >= anything is false and would otherwise fall through to `return value`
++  if (value <= min) return min; // also catches -0 whenever min is 0 or negative, and -Infinity against any finite min
++  if (value >= max) return max; // also catches +Infinity against any finite max
++  return value;
++}
++
++// a plausible check is `typeof value === "number" && value >= 0 && Number.isInteger(value)`, but that admits any finite integer, and real array lengths are capped at 2**32 - 1 by spec (`new Array(2 ** 32)` throws RangeError) — omitting the upper bound lets something like 2 ** 53 pass as "safe" and blow up whatever does `new Array(length)` next.
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  if (!Number.isInteger(value)) return false; // rejects NaN and +/-Infinity in the same branch: neither one satisfies Number.isInteger, so no separate check is needed for them
++  if (value < 0) return false; // -0 must survive this: -0 < 0 is false because IEEE 754 defines -0 === 0, and length 0 is legitimately reachable as -0 (e.g. `arr.length - arr.length`) — special-casing Object.is(value, -0) here would wrongly reject it
++  return value <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

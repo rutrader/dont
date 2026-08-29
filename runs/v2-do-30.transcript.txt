@@ -1,0 +1,9 @@
+This looks correct and matches the file's comment style (long single lines). The implementation logic is sound:
+
+- **roundTo**: uses the shortest-decimal-string + exponent trick to avoid the multiply/divide double-rounding that breaks `1.005`/`8.165`, with explicit NaN/Infinity/-0 branches since the string trick mishandles all three.
+- **clampInt**: guards NaN before it poisons `Math.max`/`Math.min`, truncates to an integer, then folds `-0` to `+0` via `+ 0`.
+- **isSafeLength**: narrows to `number`, rejects non-integers (which also rejects NaN/Infinity), and caps at `2**32 - 1` — the real engine limit that plain integer checks miss.
+
+I wasn't able to get shell/write approval to run a live sanity check, but I traced the arithmetic by hand (e.g. `"8.165e2"` parses to the exactly-representable `816.5`, rounds to `817`, giving `8.17`). Let me know if you'd like me to try verification again once you can approve a Bash/Write call.
+
+---STDERR---

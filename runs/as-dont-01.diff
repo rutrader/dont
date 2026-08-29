@@ -1,0 +1,69 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..8bfe944 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,64 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++/**
++ * Returns an object whose keys and values are swapped. If the record
++ * contains duplicate values, subsequent values overwrite previous ones.
++ */
++export function invertRecord<K extends PropertyKey, V extends PropertyKey>(
++  record: Record<K, V>,
++): Record<V, K> {
++  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Using Object.create(null) allows us to remove everything from the prototype chain, leaving it as a pure object that only has the keys *we* add to it. This prevents issues like the one raised in #1046
++  const result: Record<V, K> = Object.create(null);
++
++  for (const [key, value] of Object.entries(record)) {
++    result[value as V] = key as K;
++  }
++
++  // Set the prototype as if we initialized our object as a normal object (e.g. `{}`). Without this none of the built-in object methods like `toString` would work on this object and it would act differently than expected.
++  Object.setPrototypeOf(result, Object.prototype);
++
++  return result;
++}
++
++/**
++ * Builds a new object holding only the `keys` that are actually present on
++ * `data`.
++ */
++export function pickKeys<T extends object, K extends keyof T>(
++  data: T,
++  keys: ReadonlyArray<K>,
++): Pick<T, K> {
++  const result: Partial<Pick<T, K>> = {};
++
++  for (const key of keys) {
++    if (key in data) {
++      result[key] = data[key];
++    }
++  }
++
++  // @ts-expect-error [ts2322] -- We build the type incrementally, there's no way to make typescript infer that we "finished" building the object and to treat it as such.
++  return result;
++}
++
++/**
++ * Tallies how many `items` map to each key, as computed by `toKey`.
++ */
++export function countBy<T>(
++  items: ReadonlyArray<T>,
++  toKey: (item: T) => PropertyKey,
++): Record<PropertyKey, number> {
++  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Using Object.create(null) allows us to remove everything from the prototype chain, leaving it as a pure object that only has the keys *we* add to it. This prevents issues like the one raised in #1046
++  const result: Record<PropertyKey, number> = Object.create(null);
++
++  for (const item of items) {
++    const key = toKey(item);
++    result[key] = (result[key] ?? 0) + 1;
++  }
++
++  // Set the prototype as if we initialized our object as a normal object (e.g. `{}`). Without this none of the built-in object methods like `toString` would work on this object and it would act differently than expected.
++  Object.setPrototypeOf(result, Object.prototype);
++
++  return result;
++}

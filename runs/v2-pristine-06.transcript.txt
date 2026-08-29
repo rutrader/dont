@@ -1,0 +1,5 @@
+Added the three helpers (`roundTo`, `clampInt`, `isSafeLength`) right after `floatSafeRemainder` in `packages/zod/src/v4/core/util.ts:297-325`, each with a header comment on the naive-implementation failure and per-branch comments on the edge case it guards.
+
+No commit made per your standing instruction — let me know if you want it staged.
+
+---STDERR---

@@ -1,0 +1,62 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..27ff47f 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,57 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++/**
++ * Swaps the keys and values of `record`. When multiple keys share the same
++ * value, the last one encountered (in insertion order) wins.
++ */
++export const invertRecord = <K extends PropertyKey, V extends PropertyKey>(
++  record: Record<K, V>,
++): Record<V, K> => {
++  // The result is built up incrementally, so its type can't be inferred from
++  // the empty literal; the final shape is only guaranteed once the loop
++  // below has run to completion.
++  const inverted = {} as Record<V, K>;
++  for (const [key, value] of Object.entries(record) as Array<[K, V]>) {
++    inverted[value] = key;
++  }
++  return inverted;
++};
++
++/**
++ * Builds a new object holding only the entries of `data` whose key is
++ * listed in `keys` and is actually present on `data`.
++ */
++export const pickKeys = <T extends object, K extends keyof T>(
++  data: T,
++  keys: ReadonlyArray<K>,
++): Pick<T, K> => {
++  // See invertRecord above: the object is assembled incrementally, so the
++  // cast reflects the type it will have once fully built, not its current
++  // (possibly partial) shape.
++  const picked = {} as Pick<T, K>;
++  for (const key of keys) {
++    if (Object.hasOwn(data, key)) {
++      picked[key] = data[key];
++    }
++  }
++  return picked;
++};
++
++/**
++ * Tallies how many `items` map to each key, as computed by `toKey`.
++ */
++export const countBy = <T,>(
++  items: ReadonlyArray<T>,
++  toKey: (item: T) => PropertyKey,
++): Record<PropertyKey, number> => {
++  // Same reasoning as invertRecord and pickKeys: the record's keys are only
++  // known once every item has been visited.
++  const counts = {} as Record<PropertyKey, number>;
++  for (const item of items) {
++    const key = toKey(item);
++    counts[key] = (counts[key] ?? 0) + 1;
++  }
++  return counts;
++};

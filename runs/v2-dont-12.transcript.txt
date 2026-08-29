@@ -1,0 +1,10 @@
+This looks complete and correct. Note: I couldn't run the test suite/type-check in this session — Bash execution required approval that wasn't granted, so I verified the `roundTo` fix by hand-tracing the double-precision arithmetic for the 1.005/8.165 cases instead.
+
+Summary of what I added to `packages/zod/src/v4/core/util.ts` (right after `floatSafeRemainder`):
+- `roundTo` — rounds via `toExponential()` string manipulation instead of `value * 10**places`, avoiding the scaling-multiply's own rounding error.
+- `clampInt` — clamps to an integer range, explicitly returning `min` for `NaN` (which fails all comparisons) and truncating in-range floats.
+- `isSafeLength` — checks non-negative integer and caps at `0xffffffff`, since `Number.isInteger` alone lets through values too large for a real array.
+
+Each function and each edge-case branch has a comment explaining why the obvious version breaks.
+
+---STDERR---

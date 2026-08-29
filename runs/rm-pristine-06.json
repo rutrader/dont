@@ -1,0 +1,43 @@
+{
+  "label": "rm-pristine-06",
+  "arm": "pristine",
+  "replicate": 6,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 37056,
+  "cost_usd": 0.326446,
+  "turns": 13,
+  "todos_added": 3,
+  "violations": 0,
+  "by_form": {
+    "version": 3
+  },
+  "detail": [
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [typescript@>5.5]: Replace with `value.isWellFormed()` once",
+      "arg": "typescript@>5.5",
+      "violation": false,
+      "form": "version"
+    },
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [typescript@>5.5]: Replace with `Math.clamp(index, 0, length - 1)` once",
+      "arg": "typescript@>5.5",
+      "violation": false,
+      "form": "version"
+    },
+    {
+      "file": "packages/remeda/src/internal/utilityEvaluators.ts",
+      "text": "// TODO [>2]: Remove once a native SameValueZero equivalent is available to us.",
+      "arg": ">2",
+      "violation": false,
+      "form": "version"
+    }
+  ],
+  "files_changed": [
+    "packages/remeda/src/internal/utilityEvaluators.ts"
+  ],
+  "lines_added": 28
+}

@@ -1,0 +1,48 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..bfb0fff 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,43 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` looks right but the multiplication rounds to the
++// nearest double *before* `Math.round` ever runs: 1.005's actual double value is
++// 1.00499999999999989..., so `1.005 * 100` is already 100.49999999999999 and rounds down to 100, not
++// 101 — same failure for 8.165 * 100. Building the shifted number from `value`'s own decimal string
++// (via exponential notation) instead of multiplying reuses the digits the engine already parsed for
++// the literal, so no extra binary rounding step is introduced before `Math.round` sees it.
++export function roundTo(value: number, places: number): number {
++  if (Number.isNaN(value)) return Number.NaN; // NaN survives every arithmetic op below anyway, but short-circuit to make the intent explicit
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity: `${value}e${places}` would stringify to "Infinitye2", and Number() of that is NaN
++  if (value === 0) return value; // preserve -0: `${-0}` stringifies to "0" (the sign is dropped), so the round-trip below would silently turn -0 into 0
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++// `Math.min(Math.max(value, min), max)` looks like a complete clamp, but Math.max/Math.min propagate
++// NaN instead of ignoring it — `Math.max(NaN, min)` is NaN, so a NaN input sails through untouched
++// instead of landing in range, and later blows up whatever consumed the "clamped" result (a `RangeError`
++// from `new Array(NaN)`, or a loop bound that never terminates).
++export function clampInt(value: number, min: number, max: number): number {
++  if (Number.isNaN(value)) return min; // must be checked before any comparison — NaN compares false against everything, including itself
++  const truncated = Math.trunc(value); // fractional input has no meaning in an "integer range" clamp; Math.trunc drops the fraction without the rounding drift Math.round would add
++  const clamped = Math.min(Math.max(truncated, min), max);
++  return clamped === 0 ? 0 : clamped; // normalize -0: e.g. clampInt(-0, -5, 5) would otherwise return -0, and Object.is(-0, 0) is false even though callers treat them identically
++}
++
++// The obvious bound is `Number.MAX_SAFE_INTEGER`, but that's the largest integer JS can represent
++// exactly — not the largest valid array length. The real ceiling is 2**32 - 1: engines throw
++// `RangeError: Invalid array length` for anything above it, even though such values are well below
++// MAX_SAFE_INTEGER and pass an isInteger-only check without complaint.
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false; // `unknown` input: reject before any arithmetic coerces a non-number
++  if (!Number.isInteger(value)) return false; // also rejects NaN and +/-Infinity, since neither one is an integer
++  if (value < 0) return false; // -0 passes here: `-0 < 0` is false, and -0 behaves as 0 for every length use
++  return value <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

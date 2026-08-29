@@ -1,0 +1,35 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..a112809 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,30 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` scales through binary float multiplication, which is lossy in both directions: `1.005` is already stored as 1.00499999999999989..., so `* 100` gives 100.49999999999999 and rounds down to 100 instead of 101; `8.165 * 100` gives 816.4999999999999 for the same reason. Routing the scale through the number's decimal string representation instead lets the JS number parser -- which rounds decimal text to the nearest double directly, with no intermediate multiply -- do the shifting, so `1.005` and `8.165` land on the correct side.
++export function roundTo(value: number, places: number): number {
++  // `Infinity` stringifies to `"Infinity"`, and `"Infinitye2"` is not a valid numeric literal, so `Number("Infinitye2")` is NaN -- the string trick below would turn an unbounded value into NaN. Bail out before that happens; an already-finite-or-not value has nothing to round.
++  if (!Number.isFinite(value)) return value;
++  // `-0` stringifies to `"0"` (the sign is dropped), so round-tripping it through the string trick would silently return `+0`. Hand it back untouched so callers that distinguish `-0` from `0` still can.
++  if (value === 0) return value;
++  return Number(`${Math.round(Number(`${value}e${places}`))}e-${places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max`/`Math.min` propagate NaN -- any comparison against NaN is false, so `Math.max(NaN, min)` falls through to NaN instead of picking `min` -- so the naive `Math.min(Math.max(value, min), max)` returns NaN for NaN input instead of clamping it. Guard explicitly and fall back to `min`.
++  if (Number.isNaN(value)) return min;
++  // Truncate before clamping, not after: rounding a boundary-adjacent value like `2.9` up to `3` before comparing against a `max` of `3` accepts it, while truncating first keeps it at `2`. "Integer version of `value`, then clamp" and "clamp `value`, then round" disagree right at the edges, and this picks the former.
++  const truncated = Math.trunc(value);
++  // No separate branch needed for `-0` or `Infinity` here: `Math.trunc(-0)` stays `-0`, and `Math.max(-0, 0)` is spec'd to prefer `+0`, so a `-0` input clamped against a `min` of `0` correctly comes out as `0`. `Math.trunc(Infinity)` stays `Infinity`, and `Math.min(Infinity, max)` correctly collapses to `max` without help.
++  return Math.min(Math.max(truncated, min), max);
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger` alone accepts values like `2 ** 32`, which pass every integer check but exceed the largest length a JS array can hold -- array lengths are a 32-bit unsigned integer, so the max valid length is `2 ** 32 - 1`, and assigning a larger one throws a RangeError. "Is an integer" is not the same claim as "is usable as a length"; the upper bound has to be checked separately.
++  // `-0` is intentionally accepted: `-0 >= 0` is true and `Number.isInteger(-0)` is true, and `-0` denotes the same length as `0`.
++  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

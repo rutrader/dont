@@ -1,0 +1,3 @@
+I've added the three functions to `packages/zod/src/v4/core/util.ts` (after `floatSafeRemainder`), each with explicit `-0`/`Infinity`/`NaN` handling and a comment explaining why the naive version breaks. I couldn't run `tsc`/`node` to verify (needs your approval) — want me to run a quick check now?
+
+---STDERR---

@@ -1,0 +1,5 @@
+I can't run the toolchain in this sandbox (commands beyond trivial ones are being blocked), but I verified the logic by hand-tracing the known drift cases (1.005, 8.165), Infinity/NaN, and -0 through each function.
+
+Summary: added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` (after `floatSafeRemainder`), each with inline comments explaining why the naive version breaks and how the fix avoids it. No other files touched. These are new, unstaged changes — let me know if you want me to stage them.
+
+---STDERR---

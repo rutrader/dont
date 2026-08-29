@@ -1,0 +1,41 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..a451c88 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,36 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN have no decimal digits to shift; feeding them into the string-exponent trick below produces `"Infinitye2"`/`"NaNe2"`, which parses back to NaN instead of passing the input through
++  if (value === 0) return value; // preserves the sign of `-0`; `` `${value}e${places}` `` stringifies -0 as `"0"`, so routing it through the shift below would silently flip it to +0
++  // `Math.round(value * 10 ** places) / 10 ** places` reintroduces a fresh binary rounding error before `Math.round` ever runs: `1.005 * 100` is `100.49999999999999` in IEEE 754, so it rounds to 100 and the result comes back as `1` instead of `1.005` rounding up to `1.01` (same failure shows up as 8.165 -> 8.16 instead of 8.17). Shifting the decimal point through the *string* form of `value` instead uses the shortest round-trip decimal digits -- the same digits a human reading the literal would see -- so the shifted value (100.5, 816.5, ...) is exactly representable and `Math.round` has nothing to get wrong.
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max)` looks like a complete clamp, but every comparison against NaN evaluates to false, so `Math.max(NaN, min)` returns NaN and the outer `Math.min(NaN, max)` returns NaN right back -- the value passes through unclamped instead of being pinned to a bound.
++  if (Number.isNaN(value)) return min; // no clamped result is more "correct" than another for NaN, so fall back to `min` rather than leaking NaN into an integer range
++  const truncated = Math.trunc(value); // truncates toward zero rather than rounding, so a fractional length/index like 2.9 clamps as 2, not 3; `Math.trunc` also maps +Infinity/-Infinity to themselves, which is what lets the comparisons below clamp them correctly
++  if (truncated <= min) return min; // also the -Infinity case: `-Infinity <= min` is always true, so it clamps to `min` here rather than needing a separate branch
++  if (truncated >= max) return max; // also the +Infinity case: `Infinity >= max` is always true, so it clamps to `max` here rather than needing a separate branch
++  // `-0` survives `Math.trunc` unchanged, and neither bound check above catches it unless `min` or `max` is itself `0` (`-0 <= min` and `-0 >= max` are otherwise both false), so it would be returned as `-0`; adding `0` normalizes it to `+0` per IEEE 754 without affecting any other integer.
++  return truncated + 0;
++}
++
++const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(value) && value >= 0` looks sufficient, but it only rejects fractions and negatives. It happily accepts `2 ** 32` and other integers past the largest valid array length, all of which throw `RangeError: Invalid array length` the moment they're assigned to `.length`.
++  if (typeof value !== "number") return false; // `Number.isInteger` already returns false for non-numbers, but checking the type first avoids running numeric comparisons against something that was never meant to be one
++  if (!Number.isInteger(value)) return false; // rejects NaN and +/-Infinity in this one call, since both fail `Number.isInteger` by spec -- no separate NaN/Infinity branch is needed
++  if (value < 0) return false; // `-0 < 0` is false, so `-0` falls through to the checks below and is accepted as length `0`, which is correct: a zero-length array is valid
++  if (value > MAX_ARRAY_LENGTH) return false; // the largest valid array length is `2 ** 32 - 1`; anything above it is a perfectly good integer but not a valid length
++  return true;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

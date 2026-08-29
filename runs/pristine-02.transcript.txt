@@ -1,0 +1,9 @@
+I don't have Bash approval in this session, so I can't execute a compile/test check — the edit is done and I manually verified the logic. Here's what was added to `packages/zod/src/v4/core/util.ts` after `floatSafeRemainder`:
+
+- `roundTo(value, places)` — rounds via exponential-notation digit shifting instead of `* 10**places`, avoiding drift (1.005→1.01, 8.165→8.17); passes through `Infinity`/`NaN` and preserves `-0`.
+- `clampInt(value, min, max)` — truncates then clamps; returns `min` for `NaN`.
+- `isSafeLength(value)` — true only for non-negative safe integers.
+
+Want me to try running tests once you approve Bash, or are you good with the manual verification?
+
+---STDERR---

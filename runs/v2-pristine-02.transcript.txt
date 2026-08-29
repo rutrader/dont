@@ -1,0 +1,9 @@
+I can't run shell/file-write commands in this sandbox (permission-gated), so I verified the logic by hand instead. The three helpers are added to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- `roundTo` — shifts the decimal point through a string (`` `${value}e${places}` ``) instead of multiplying, avoiding the binary-drift misrounding of `1.005`/`8.165`; explicit early returns for non-finite values and `±0`, plus a sign-restore for values that round down to zero.
+- `clampInt` — guards `NaN` before it hits `Math.max`/`Math.min` (which propagate `NaN` silently), truncates to an integer first, then flattens any surviving `-0`.
+- `isSafeLength` — checks `typeof`/`Number.isInteger` then caps at `2**32 - 1` (the real JS array-length limit), since "integer" alone isn't "valid array length".
+
+Each function and each edge-case branch has an inline comment explaining why the naive version breaks and what input exposes it, per your instructions.
+
+---STDERR---

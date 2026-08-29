@@ -1,0 +1,70 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..9b54f92 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -2,6 +2,65 @@ import type { LazyResult } from "./types/LazyResult";
+ 
+ const EMPTY_PIPE = { done: true, hasNext: false } as const;
+ 
++/**
++ * Swaps the keys and values of a record. When two keys share a value, the
++ * last one (in iteration order) wins.
++ */
++export function invertRecord<K extends PropertyKey, V extends PropertyKey>(
++  record: Record<K, V>,
++): Record<V, K> {
++  const inverted: Partial<Record<V, K>> = {};
++
++  // `Object.entries` types its result as `[string, any][]` because it can't
++  // see through the generic key/value types; we know better because `record`
++  // is declared as `Record<K, V>`.
++  for (const [key, value] of Object.entries(record) as ReadonlyArray<
++    [K, V]
++  >) {
++    inverted[value] = key;
++  }
++
++  // @ts-expect-error [ts2322] -- We build the object incrementally; TypeScript can't infer that every key of `V` has been assigned by the end of the loop.
++  return inverted;
++}
++
++/**
++ * Builds a new object holding only the `keys` that are actually present on
++ * `data`.
++ */
++export function pickKeys<T extends object, K extends keyof T>(
++  data: T,
++  keys: ReadonlyArray<K>,
++): Pick<T, K> {
++  const picked: Partial<Pick<T, K>> = {};
++
++  for (const key of keys) {
++    if (Object.hasOwn(data, key)) {
++      picked[key] = data[key];
++    }
++  }
++
++  // @ts-expect-error [ts2322] -- We build the object incrementally; TypeScript can't infer that every requested key ended up present on `data`.
++  return picked;
++}
++
++/**
++ * Tallies how many items map to each key, as returned by `toKey`.
++ */
++export function countBy<T>(
++  items: ReadonlyArray<T>,
++  toKey: (item: T) => PropertyKey,
++): Record<PropertyKey, number> {
++  const counts = new Map<PropertyKey, number>();
++
++  for (const item of items) {
++    const key = toKey(item);
++    counts.set(key, (counts.get(key) ?? 0) + 1);
++  }
++
++  return Object.fromEntries(counts);
++}
++
+ /**
+  * A singleton value for skipping an item in a lazy evaluator.
+  */

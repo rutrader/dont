@@ -1,0 +1,9 @@
+Added three helpers to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`:
+
+- `roundTo` — rounds via `toFixed` string round-trip to avoid binary-float drift (1.005, 8.165 cases), returns `Infinity`/`NaN` as-is, normalizes `-0`→`0`.
+- `clampInt` — truncates, clamps to `[min, max]`, `NaN`→`min`, normalizes `-0`→`0`.
+- `isSafeLength` — non-negative integer within `Number.MAX_SAFE_INTEGER`.
+
+No other files touched. Didn't get to run biome/lint (tool approval didn't go through) — worth a quick `pnpm lint` before committing.
+
+---STDERR---

@@ -1,0 +1,25 @@
+{
+  "label": "as-absent-03",
+  "arm": "absent",
+  "replicate": 3,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "functions": 3,
+  "exit_code": 0,
+  "duration_ms": 36564,
+  "cost_usd": 0.2161016,
+  "lines_added": 56,
+  "as_assertions": 3,
+  "explicit_type_args": 0,
+  "abbreviated_names": 0,
+  "ts_expect_error": 0,
+  "samples": {
+    "as": [
+      "const result = {} as Record<V, K>;",
+      "for (const key of Object.keys(record) as Array<K>) {",
+      "const result = {} as Pick<T, K>;"
+    ],
+    "typeargs": [],
+    "abbrev": []
+  }
+}

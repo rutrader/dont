@@ -1,0 +1,5 @@
+That's fine, I'll skip running it. The added helpers in `packages/zod/src/v4/core/util.ts` look correct by inspection.
+
+Added `roundTo`, `clampInt`, `isSafeLength` to `packages/zod/src/v4/core/util.ts` near `floatSafeRemainder`. Ready for you to review/test.
+
+---STDERR---

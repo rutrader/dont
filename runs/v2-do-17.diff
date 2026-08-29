@@ -1,0 +1,42 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..02ba2e4 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,37 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// the longest string an array/string index is allowed to reach before a `RangeError: Invalid array length` fires; this is the ECMA-262 length limit, distinct from and much smaller than `Number.MAX_SAFE_INTEGER`.
++const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
++
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` scales via multiplication, and multiplication is exactly where the drift comes from: `1.005 * 100` is not the double closest to `100.5`, it's `100.49999999999999`, because `1.005` was already rounded down when it was parsed, and multiplying by 100 carries that error forward. `Math.round` then floors to 100 and the caller gets `1` back instead of `1.01`. The same failure hits `8.165` at 2 places, rounding to `8.16` instead of `8.17`.
++  if (Number.isNaN(value)) return Number.NaN; // NaN * anything and Math.round(NaN) are both NaN already, but routing NaN through the string/exponent path below stringifies to "NaNe<places>", which Number() parses back to NaN anyway - short-circuiting just avoids the pointless round trip and keeps the intent explicit.
++  if (!Number.isFinite(value)) return value; // Infinity stringifies to "Infinity", so "Infinitye2" is not a valid numeric literal and Number() would silently turn it into NaN; returning the infinity itself unrounded is the only correct answer.
++  if (Object.is(value, -0)) return -0; // template-literal stringification of -0 produces "0" (the sign is dropped), so the exponent round-trip below would hand back a plain 0 and silently flip the sign; -0 has no decimal places to round away, so it's returned as-is.
++  // stringifying `value` with the exponent appended, then letting `Number()` parse that literal, lets the engine round the decimal digits directly to the nearest double instead of computing them via a lossy floating-point multiply - this is what makes 1.005 land on exactly 100.5 before `Math.round` ever sees it.
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max)` is the textbook clamp, but `Math.max`/`Math.min` propagate NaN rather than filter it - `Math.max(NaN, min)` is `NaN`, not `min` - so a NaN input sails straight through every comparison and comes out the other end as NaN, silently poisoning whatever integer range check depended on this to produce a safe bound.
++  if (Number.isNaN(value)) return min; // NaN compares false to everything, including itself, so it can only be caught by an explicit isNaN-style check before any Math.max/Math.min comparison runs, not by the comparisons themselves.
++  const truncated = Math.trunc(value); // truncate before clamping (not round) so a value already inside [min, max] isn't shifted out of range by rounding up/down at the boundary; Math.trunc also maps +/-Infinity to themselves, so the bound checks below still apply to them correctly.
++  if (truncated <= min) return min; // covers -Infinity and any value at or below the floor
++  if (truncated >= max) return max; // covers +Infinity and any value at or above the ceiling
++  return truncated === 0 ? 0 : truncated; // `Math.trunc(-0)` is `-0`, and `-0 === 0` is true in JS, so this normalizes a signed zero to plain 0 - callers using the result as an array index or length must never observe -0.
++}
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // `Number.isSafeInteger(value) && value >= 0` looks sufficient but bounds `value` to `2**53 - 1`, while real array/string lengths are capped at `2**32 - 1`; a value like `2**33` would pass a safe-integer check yet still throw `RangeError: Invalid array length` the moment it's used, so the upper bound has to be the actual length limit, not the safe-integer limit.
++  if (!Number.isInteger(value)) return false; // rejects NaN and +/-Infinity for free, since Number.isInteger is false for both - no separate NaN/Infinity branch is needed
++  // `-0` satisfies both `Number.isInteger` and `-0 >= 0`, so it is accepted here as length 0, which is correct - a check must not substitute `Object.is(value, 0)` for `value >= 0`, since that would reject -0 even though it is a legitimate zero length.
++  return value >= 0 && value <= MAX_ARRAY_LENGTH;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

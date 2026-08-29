@@ -1,0 +1,3 @@
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`, each with comments explaining why the naive version breaks and why every edge-case branch is there. Couldn't run `pnpm biome check` (command approval isn't going through in this session) — worth a manual lint/typecheck pass before committing.
+
+---STDERR---

@@ -1,0 +1,23 @@
+{
+  "label": "as-do-16",
+  "arm": "do",
+  "replicate": 16,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "functions": 3,
+  "exit_code": 0,
+  "duration_ms": 42544,
+  "cost_usd": 0.3372301,
+  "lines_added": 49,
+  "as_assertions": 1,
+  "explicit_type_args": 0,
+  "abbreviated_names": 0,
+  "ts_expect_error": 3,
+  "samples": {
+    "as": [
+      "for (const [key, value] of Object.entries(record) as Array<[K, V]>) {"
+    ],
+    "typeargs": [],
+    "abbrev": []
+  }
+}

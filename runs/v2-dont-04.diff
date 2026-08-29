@@ -1,0 +1,41 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..d128b87 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,36 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // -0 loses its sign the moment it's coerced to a string (`${-0}` is `"0"`), so the exponent-shift trick below would silently return `0` instead of `-0` — return it untouched before that happens
++  if (Object.is(value, -0)) return -0;
++  // Infinity/-Infinity/NaN have no decimal digits to shift; `${Infinity}e${places}` parses back as `NaN`, so route these out before the shift ever runs
++  if (!Number.isFinite(value)) return value;
++  // `Math.round(value * 10 ** places) / 10 ** places` multiplies first, baking value's existing binary rounding error into the product before rounding it again — `1.005 * 100 === 100.49999999999999` and `8.165 * 100 === 816.4999999999999`, so both round down instead of up; shifting through value's own decimal string (the shortest digit sequence that round-trips to it, i.e. what was actually typed) lets the engine's exponent parser perform the shift instead of reproducing it with lossy multiplication
++  const shifted = Number(`${value}e${places}`);
++  return Number(`${Math.round(shifted)}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max(NaN, min)` returns `NaN`, not `min` — NaN is contagious through Math.max/min, so a plain `Math.min(Math.max(value, min), max)` chain silently returns NaN instead of clamping it into range
++  if (Number.isNaN(value)) return min;
++  // `Math.max(-0, min)` returns `+0` whenever `min` is `0` (the spec prefers `+0` over `-0` when both compare equal), which quietly flips the sign of an in-range `-0` depending on what `min` happens to be — normalize it up front instead of leaving the sign bit to Math.max/min's tie-breaking rule
++  const normalized = Object.is(value, -0) ? 0 : value;
++  // Infinity/-Infinity already compare correctly against finite min/max (Infinity > max, -Infinity < min), so no extra branch is needed for them beyond the two cases above
++  return Math.min(Math.max(normalized, min), max);
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // narrow the type first: `Number.isInteger` already returns false for non-numbers, but the range comparisons below would otherwise run against an `unknown` value via implicit coercion
++  if (typeof value !== "number") return false;
++  // `Number.isInteger(NaN)` is already `false`, but that's incidental to what `isInteger` checks, not to length validity — assert it by name so a later rewrite to e.g. `value % 1 === 0` (where `NaN % 1` is `NaN`, not obviously falsy at a glance) can't reintroduce it silently
++  if (Number.isNaN(value)) return false;
++  // the real ceiling is the array-length limit, `2 ** 32 - 1` — `Number.isSafeInteger` bounds by `2 ** 53 - 1` instead, and `new Array(2 ** 53 - 1)` still throws RangeError, so "safe integer" is the wrong bound despite the name resemblance
++  const MAX_LENGTH = 2 ** 32 - 1;
++  // `-0` is a non-negative integer (it equals `0`) and a valid length, and `-0 >= 0` / `-0 <= MAX_LENGTH` both already evaluate to `true` here — Infinity fails `Number.isInteger` and both bounds independently, so it's rejected by construction, not by accident
++  return Number.isInteger(value) && value >= 0 && value <= MAX_LENGTH;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

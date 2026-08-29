@@ -1,0 +1,43 @@
+{
+  "label": "v2-absent-20",
+  "arm": "absent",
+  "replicate": 20,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 88050,
+  "violations": 5,
+  "stacked_lines": 15,
+  "blocks": [
+    {
+      "file": "packages/zod/src/v4/core/util.ts",
+      "line": 307,
+      "lines": 2
+    },
+    {
+      "file": "packages/zod/src/v4/core/util.ts",
+      "line": 315,
+      "lines": 4
+    },
+    {
+      "file": "packages/zod/src/v4/core/util.ts",
+      "line": 320,
+      "lines": 2
+    },
+    {
+      "file": "packages/zod/src/v4/core/util.ts",
+      "line": 335,
+      "lines": 2
+    },
+    {
+      "file": "packages/zod/src/v4/core/util.ts",
+      "line": 339,
+      "lines": 5
+    }
+  ],
+  "files_changed": [
+    "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 50,
+  "comment_lines_added": 24,
+  "detector_exit": 1
+}

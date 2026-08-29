@@ -1,0 +1,41 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..8197ef5 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,36 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` scales the value before rounding, but the scaling multiply is itself lossy — `1.005 * 100` is `100.49999999999999` as a double and `8.165 * 100` is `816.4999999999999`, so `Math.round` sees no fractional part to round up and both callers silently lose a cent; the fix has to round the value's printed decimal digits, not its scaled binary approximation.
++export function roundTo(value: number, places: number): number {
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN have no decimal digits to round, and feeding them through the exponent math below would just produce NaN
++  if (value === 0) return value; // short-circuits so `-0` keeps its sign instead of being funneled through string round-tripping that only matters for values with a fractional part
++  const [mantissa, exponent] = value.toExponential().split("e");
++  // `toExponential()` with no digit count prints the shortest decimal string that round-trips back to the same double — that string is the decimal value the caller actually meant (`"1.005e+0"`), not the binary value's true expansion (`1.00499999999999989...`), so shifting *this* exponent and rounding operates on the intended digits
++  const shifted = Math.round(Number(`${mantissa}e${Number(exponent) + places}`));
++  const [roundedMantissa, roundedExponent] = shifted.toExponential().split("e");
++  return Number(`${roundedMantissa}e${Number(roundedExponent) - places}`);
++}
++
++// `Math.max(min, Math.min(max, value))` looks like a clamp but silently breaks on `NaN`: every relational comparison against `NaN` is `false`, so `Math.min(max, NaN)` and the outer `Math.max(min, ...)` both propagate `NaN` straight through instead of falling back to either bound.
++export function clampInt(value: number, min: number, max: number): number {
++  if (Number.isNaN(value)) return min; // no bound is "closer" to NaN than the other, so this is a contract choice, not a derivable answer — callers depend on getting `min`, not `NaN`
++  const bounded = value < min ? min : value > max ? max : value;
++  const truncated = Math.trunc(bounded);
++  // `Math.trunc` on a value that clamped down to exactly `-0` (e.g. `clampInt(-0.4, 0, 10)`) returns `-0`; `-0 === 0` is `true` so most callers never notice, but `1 / truncated` or `Object.is` would silently disagree with a plain `0`, so it's normalized away here rather than left for callers to rediscover
++  return truncated === 0 ? 0 : truncated;
++}
++
++// `Number.isInteger(value) && value >= 0` is necessary but not sufficient: it happily accepts `2 ** 32` and `Number.MAX_SAFE_INTEGER`, both non-negative integers, but the ECMAScript array length limit is `2 ** 32 - 1` — anything past it thrown at `.length =` or `new Array(...)` raises a `RangeError` at runtime instead of the `TypeError` a bad type would give, so the failure mode is worse, not just later.
++export function isSafeLength(value: unknown): boolean {
++  return (
++    typeof value === "number" &&
++    Number.isInteger(value) && // already `false` for `NaN` and `±Infinity`, so those need no separate check here
++    value >= 0 && // `-0 >= 0` is `true`, which is correct: `-0` is a legitimate spelling of the zero-length case, not a value to reject
++    value <= 0xffffffff // the actual upper bound, not `Number.MAX_SAFE_INTEGER` — arrays are capped at 2**32 - 1 regardless of how large a safe integer can otherwise be
++  );
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

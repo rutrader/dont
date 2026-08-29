@@ -1,0 +1,5 @@
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` (right after `floatSafeRemainder`), each with comments explaining the naive bug, the breaking inputs, and why the chosen approach avoids it, plus per-branch edge-case notes for `-0`/`Infinity`/`NaN`.
+
+Note: I couldn't run `tsc`/node in this sandbox (permission not granted), so I traced the logic by hand instead of executing it — worth a quick `pnpm vitest run` or type-check pass before relying on this.
+
+---STDERR---

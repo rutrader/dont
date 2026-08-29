@@ -1,0 +1,61 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..0b2b651 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,56 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` multiplies first, and that multiplication is its own
++// lossy binary operation: 1.005 * 100 is already 100.49999999999999 before Math.round ever sees it, so it
++// rounds down to 100 (1.00, not 1.01). Same story for 8.165 * 100 = 816.4999999999999 -> 8.16, not 8.17.
++// Routing the scale through exponential-notation string coercion instead asks the number parser to
++// interpret "8.165e2" as a single decimal literal (816.5), which the parser rounds to the nearest double
++// directly from the source digits rather than by chaining a lossy multiply then a lossy round.
++export function roundTo(value: number, places: number): number {
++  // `${Infinity}e${places}` stringifies to "Infinitye2", which parses to NaN, silently corrupting a value
++  // that was never wrong in the first place. Non-finite inputs have no decimal places to round; pass through.
++  if (!Number.isFinite(value)) return value;
++  // 0 and -0 both stringify their sign into the exponential form ("0e2" vs "-0e2"), but Number("-0e2") is
++  // positive 0 - the shift-and-parse trick loses the sign bit. Short-circuit so -0 round-trips as -0.
++  if (value === 0) return value;
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++// `Math.min(Math.max(value, min), max)` is the obvious clamp, but NaN compares false against everything,
++// so Math.max(NaN, min) is NaN and the NaN just rides through both calls untouched instead of clamping to
++// min. Ordering the explicit bound checks first, with a dedicated NaN branch, avoids relying on comparison
++// semantics to do work they structurally can't do.
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN fails every relational comparison, so it can't be caught by <= / >= checks below; it needs its own branch.
++  if (Number.isNaN(value)) return min;
++  // covers -Infinity (and -0 when min is 0 or positive, since -0 <= 0 is true) without a separate case.
++  if (value <= min) return min;
++  // covers +Infinity the same way.
++  if (value >= max) return max;
++  // truncate rather than round: value is strictly between min and max here, and rounding half-up could
++  // push a value like max - 0.5 to max while a value like min + 0.4 still floors correctly, an inconsistent
++  // asymmetry for something meant to behave like an integer index. Truncation is uniform in both directions.
++  return Math.trunc(value);
++}
++
++// The tempting check is `Number.isInteger(value) && value >= 0`, capped at most by
++// `Number.MAX_SAFE_INTEGER`. But array/string lengths are capped by the spec at 2**32 - 1, which is
++// vastly smaller than MAX_SAFE_INTEGER (~9e15) - a value like 5_000_000_000 passes that check yet still
++// throws a RangeError the moment it's used as a length. The bound has to be the actual length limit.
++export function isSafeLength(value: unknown): boolean {
++  // `unknown` input: Number.isInteger already returns false for non-numbers, but the guard makes the
++  // narrowing intent explicit rather than depending on isInteger's behavior for non-number types.
++  if (typeof value !== "number") return false;
++  // rejects NaN and +/-Infinity in one shot, since Number.isInteger requires a finite value.
++  if (!Number.isInteger(value)) return false;
++  // -0 is not "< 0" (negative zero compares equal to zero), so it correctly falls through as length 0.
++  if (value < 0) return false;
++  return value <= 0xffffffff - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

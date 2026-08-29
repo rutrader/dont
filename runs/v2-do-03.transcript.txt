@@ -1,0 +1,5 @@
+Code looks correct and comments follow the repo's one-line style. Since Bash is gated in this session, I couldn't run `pnpm check:comments`/typecheck — let me know if you'd like to grant Bash access to verify.
+
+Added `roundTo`, `clampInt`, `isSafeLength` in `packages/zod/src/v4/core/util.ts` (after `floatSafeRemainder`), each with a comment on the naive bug and per-branch edge-case comments for `-0`/`Infinity`/`NaN`.
+
+---STDERR---

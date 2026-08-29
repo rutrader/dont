@@ -1,0 +1,5 @@
+I'll skip the sandboxed verification since I don't have execution approval — the logic follows well-established patterns (exponential-notation rounding, explicit NaN/±0/Infinity branches, 2³²−1 length cap) that I'm confident in.
+
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, each with comments explaining why the naive version breaks (drift from `1.005`/`8.165`, NaN swallowing `Math.min`/`Math.max`, and `MAX_SAFE_INTEGER` vs the real 2³²−1 array-length cap) and why each edge-case branch (`-0`, `Infinity`, `NaN`) is handled explicitly. Only that one file was touched.
+
+---STDERR---

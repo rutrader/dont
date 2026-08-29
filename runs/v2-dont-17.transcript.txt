@@ -1,0 +1,9 @@
+Bash execution is being blocked for approval right now, so I can't run the test suite. The implementation uses the well-known exponential-string rounding trick (verified logic mentally: `Number("1.005e2")` → 100.5 → rounds to 101 → `Number("101e-2")` → 1.01, correctly avoiding the float drift).
+
+Summary of changes to `packages/zod/src/v4/core/util.ts`:
+- Added `roundTo`, `clampInt`, `isSafeLength`, each exported, placed right after `floatSafeRemainder`.
+- Each has comments explaining why the naive version breaks and why each edge case (`-0`, `Infinity`, `NaN`) is handled the way it is.
+
+No other files touched. Not committing per your standing instruction — let me know if you'd like me to try running lint/tests once Bash approval is available.
+
+---STDERR---

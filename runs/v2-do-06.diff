@@ -1,0 +1,40 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..ce3bc0e 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,35 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // NaN and ±Infinity have no finite decimal expansion to shift the point of; `toString()` yields "NaN"/"Infinity", which the exponent-splitting logic below can't parse back into a number, so any answer we constructed would be fabricated rather than derived — returning the input as-is is the only non-arbitrary result.
++  if (!Number.isFinite(value)) return value;
++  // Short-circuiting on 0 keeps -0's sign exactly as given; the general path below would reconstruct it too (Number("-0e0") is -0), but that's incidental to how string parsing happens to work, not a guarantee, so it's made explicit here instead.
++  if (value === 0) return value;
++  // The obvious `Math.round(value * 10 ** places) / 10 ** places` re-rounds twice: `value` is already the nearest double to its decimal literal (1.005 is actually stored as 1.00499999999999989...), and multiplying by 10**places rounds *again* to the nearest double of the product (1.005 * 100 === 100.49999999999999), so `Math.round` sees a number just under the half-way point and truncates down to 1 instead of 1.01. Reading the exact digits out of `value.toString()` and shifting the exponent avoids that second multiply-and-round: the string is the shortest decimal that round-trips to `value`, and appending "e<n>" to it is a single parse rather than an arithmetic operation, so `"1.005e2"` parses directly to the exact double 100.5.
++  const [coefficient, exponent = "0"] = value.toString().split("e");
++  const scaled = Number(`${coefficient}e${Number(exponent) + places}`);
++  const [roundedCoefficient, roundedExponent = "0"] = Math.round(scaled).toString().split("e");
++  return Number(`${roundedCoefficient}e${Number(roundedExponent) - places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max)` alone looks like a complete clamp, but every comparison against NaN is false, so both calls fall through and the expression evaluates to NaN instead of a bound — the obvious one-liner silently propagates NaN rather than clamping it.
++  if (Number.isNaN(value)) return min;
++  // ±Infinity need no branch: Infinity > max and -Infinity < min hold for any finite bound, so Math.max/Math.min below clamp them to max/min the same way they clamp any other out-of-range number.
++  // -0 needs no branch either: comparisons treat -0 and 0 as equal, so it clamps exactly like 0 would (e.g. Math.max(-0, 0) is 0), and if it's already within range it passes through unchanged.
++  return Math.min(Math.max(value, min), max);
++}
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // NaN and ±Infinity both fail `Number.isInteger`, so no separate check is needed for either.
++  if (!Number.isInteger(value)) return false;
++  // an integer that's merely >= 0 looks sufficient, but JS arrays cap `.length` at 2**32 - 1; `new Array(2 ** 32)` throws `RangeError: Invalid array length` even though 2**32 is a non-negative integer, so the upper bound has to be checked explicitly too.
++  // -0 needs no branch: it satisfies `Number.isInteger` and `>= 0`, and a length of 0 is legitimately safe, so it correctly returns true here.
++  return value >= 0 && value < 2 ** 32;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

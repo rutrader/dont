@@ -1,0 +1,38 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..ea6a718 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,33 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` multiplies first, which bakes in binary rounding error before `Math.round` ever runs: `1.005 * 100` is actually `100.49999999999999`, so it rounds down to `1` instead of `1.01`; `8.165 * 100` is `816.4999999999999` for the same reason. Reparsing the value through its *decimal* string with a shifted exponent lets `Number()` do the rounding on the digits actually written, not on the binary approximation.
++  if (!Number.isFinite(value)) return value; // `Infinity`/`-Infinity`/`NaN` have no decimal places to round; the string trick below would stringify `Infinity` as `"Infinitye2"`, which `Number()` parses to `NaN`, silently destroying the input instead of returning it unchanged.
++  if (Object.is(value, -0)) return -0; // `${-0}` stringifies to `"0"`, so the exponent trick would turn `-0` into `0` and lose the sign.
++  const shifted = Number(`${value}e${places}`);
++  // numbers already large or small enough to print in exponential notation (e.g. `1e+21`) produce an invalid double-exponent string like `"1e+21e2"`, which `Number()` can't parse; those magnitudes have no meaningful sub-integer decimal places anyway, so falling back to the value itself is correct, not just safe.
++  if (Number.isNaN(shifted)) return value;
++  return Number(`${Math.round(shifted)}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN compares false to every value by spec, so a naive `Math.min(Math.max(value, min), max)` silently propagates NaN through both calls instead of falling back to a bound — exactly the input this function exists to sanitize.
++  if (Number.isNaN(value)) return min;
++  if (value <= min) return min;
++  if (value >= max) return max;
++  // truncate only after clamping: doing it first would turn e.g. `-0.5` into `-0`, which then compares as equal to a `min` of `0` and slips through as `-0` instead of clamping to `min`.
++  return Math.trunc(value);
++}
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // `Number.isInteger` already rejects `NaN` and `±Infinity` via its own finiteness check, so the real trap is reaching for `Math.floor(value) === value` instead: `Math.floor(Infinity) === Infinity` reads as "already an integer" and lets `Infinity` through as a "safe" length.
++  if (!Number.isInteger(value)) return false;
++  // array lengths are capped at `2**32 - 1` by the spec; `Number.isSafeInteger` alone would admit `Number.MAX_SAFE_INTEGER`, which passes every integer check yet throws a RangeError the moment it's assigned as an actual array `.length`.
++  return value >= 0 && value <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

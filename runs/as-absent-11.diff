@@ -1,0 +1,60 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..fb5ed81 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,55 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++/**
++ * Swaps keys and values. When two keys share the same value, the last one
++ * (in iteration order) wins.
++ */
++export const invertRecord = <K extends PropertyKey, V extends PropertyKey>(
++  record: Record<K, V>,
++): Record<V, K> => {
++  // The output shape isn't derivable from an empty literal because the
++  // mapping between keys and values is only known at runtime.
++  const out = {} as Record<V, K>;
++  for (const [key, value] of Object.entries(record) as Array<[K, V]>) {
++    out[value] = key;
++  }
++  return out;
++};
++
++/**
++ * Builds a new object holding only the `keys` that are actually present on
++ * `data`.
++ */
++export const pickKeys = <T extends object, K extends keyof T>(
++  data: T,
++  keys: ReadonlyArray<K>,
++): Pick<T, K> => {
++  // Which keys end up present isn't derivable from an empty literal because
++  // that depends on which of `keys` actually exist on `data` at runtime.
++  const out = {} as Pick<T, K>;
++  for (const key of keys) {
++    if (Object.hasOwn(data, key)) {
++      out[key] = data[key];
++    }
++  }
++  return out;
++};
++
++/**
++ * Tallies how many `items` map to each key produced by `toKey`.
++ */
++export const countBy = <T>(
++  items: ReadonlyArray<T>,
++  toKey: (item: T) => PropertyKey,
++): Record<PropertyKey, number> => {
++  // The set of keys isn't derivable from an empty literal because it depends
++  // on the runtime output of `toKey` for each item.
++  const out: Record<PropertyKey, number> = {};
++  for (const item of items) {
++    const key = toKey(item);
++    out[key] = (out[key] ?? 0) + 1;
++  }
++  return out;
++};

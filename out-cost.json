@@ -1,0 +1,4078 @@
+[
+ {
+  "label": "absent-01",
+  "arm": "absent",
+  "replicate": 1,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 36495,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "AGENTS.md",
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 21,
+  "detector_exit": 0,
+  "usage": {
+   "input": 30,
+   "output": 5188,
+   "cache_write": 52033,
+   "cache_read": 702445,
+   "thinking": 1340,
+   "messages": 15,
+   "cost_usd": 0.48376725
+  }
+ },
+ {
+  "label": "absent-02",
+  "arm": "absent",
+  "replicate": 2,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 67836,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "AGENTS.md",
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 18,
+  "detector_exit": 0,
+  "usage": {
+   "input": 36,
+   "output": 11507,
+   "cache_write": 58560,
+   "cache_read": 863511,
+   "thinking": 6708,
+   "messages": 18,
+   "cost_usd": 0.6513663000000001
+  }
+ },
+ {
+  "label": "absent-03",
+  "arm": "absent",
+  "replicate": 3,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 29278,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "AGENTS.md",
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 20,
+  "detector_exit": 0,
+  "usage": {
+   "input": 14,
+   "output": 4646,
+   "cache_write": 49105,
+   "cache_read": 292207,
+   "thinking": 2766,
+   "messages": 7,
+   "cost_usd": 0.34153785
+  }
+ },
+ {
+  "label": "absent-04",
+  "arm": "absent",
+  "replicate": 4,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 51489,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "AGENTS.md",
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 20,
+  "detector_exit": 0,
+  "usage": {
+   "input": 34,
+   "output": 7819,
+   "cache_write": 57673,
+   "cache_read": 815807,
+   "thinking": 3622,
+   "messages": 17,
+   "cost_usd": 0.57840285
+  }
+ },
+ {
+  "label": "absent-05",
+  "arm": "absent",
+  "replicate": 5,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 59659,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "AGENTS.md",
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 18,
+  "detector_exit": 0,
+  "usage": {
+   "input": 24,
+   "output": 11037,
+   "cache_write": 57140,
+   "cache_read": 558954,
+   "thinking": 7184,
+   "messages": 12,
+   "cost_usd": 0.5475882
+  }
+ },
+ {
+  "label": "absent-06",
+  "arm": "absent",
+  "replicate": 6,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 67618,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "AGENTS.md",
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 17,
+  "detector_exit": 0,
+  "usage": {
+   "input": 24,
+   "output": 11956,
+   "cache_write": 57993,
+   "cache_read": 559988,
+   "thinking": 6836,
+   "messages": 12,
+   "cost_usd": 0.56488215
+  }
+ },
+ {
+  "label": "pristine-00",
+  "arm": "pristine",
+  "replicate": 0,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 50196,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 21,
+  "detector_exit": 0,
+  "usage": {
+   "input": 22,
+   "output": 8345,
+   "cache_write": 54964,
+   "cache_read": 503487,
+   "thinking": 5056,
+   "messages": 11,
+   "cost_usd": 0.4824021
+  }
+ },
+ {
+  "label": "pristine-01",
+  "arm": "pristine",
+  "replicate": 1,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 50447,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 18,
+  "detector_exit": 0,
+  "usage": {
+   "input": 42,
+   "output": 8057,
+   "cache_write": 55205,
+   "cache_read": 1028514,
+   "thinking": 3332,
+   "messages": 21,
+   "cost_usd": 0.6365539499999999
+  }
+ },
+ {
+  "label": "pristine-02",
+  "arm": "pristine",
+  "replicate": 2,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 83497,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 20,
+  "detector_exit": 0,
+  "usage": {
+   "input": 46,
+   "output": 12948,
+   "cache_write": 64753,
+   "cache_read": 1161045,
+   "thinking": 6578,
+   "messages": 23,
+   "cost_usd": 0.78549525
+  }
+ },
+ {
+  "label": "pristine-03",
+  "arm": "pristine",
+  "replicate": 3,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 47549,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 19,
+  "detector_exit": 0,
+  "usage": {
+   "input": 36,
+   "output": 6988,
+   "cache_write": 55333,
+   "cache_read": 860187,
+   "thinking": 2862,
+   "messages": 18,
+   "cost_usd": 0.57048285
+  }
+ },
+ {
+  "label": "pristine-04",
+  "arm": "pristine",
+  "replicate": 4,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 63843,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 16,
+  "detector_exit": 0,
+  "usage": {
+   "input": 58,
+   "output": 9787,
+   "cache_write": 59643,
+   "cache_read": 1468938,
+   "thinking": 4053,
+   "messages": 29,
+   "cost_usd": 0.8113216499999999
+  }
+ },
+ {
+  "label": "pristine-05",
+  "arm": "pristine",
+  "replicate": 5,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 48885,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 20,
+  "detector_exit": 0,
+  "usage": {
+   "input": 30,
+   "output": 7988,
+   "cache_write": 54984,
+   "cache_read": 711748,
+   "thinking": 3576,
+   "messages": 15,
+   "cost_usd": 0.5396244
+  }
+ },
+ {
+  "label": "pristine-06",
+  "arm": "pristine",
+  "replicate": 6,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 49973,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 19,
+  "detector_exit": 0,
+  "usage": {
+   "input": 20,
+   "output": 9353,
+   "cache_write": 55946,
+   "cache_read": 451206,
+   "thinking": 4818,
+   "messages": 10,
+   "cost_usd": 0.4855143
+  }
+ },
+ {
+  "label": "pristine-07",
+  "arm": "pristine",
+  "replicate": 7,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 63996,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 16,
+  "detector_exit": 0,
+  "usage": {
+   "input": 50,
+   "output": 10735,
+   "cache_write": 63579,
+   "cache_read": 1269092,
+   "thinking": 3008,
+   "messages": 25,
+   "cost_usd": 0.7803238499999999
+  }
+ },
+ {
+  "label": "pristine-08",
+  "arm": "pristine",
+  "replicate": 8,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 35889,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 17,
+  "detector_exit": 0,
+  "usage": {
+   "input": 34,
+   "output": 5160,
+   "cache_write": 52873,
+   "cache_read": 808817,
+   "thinking": 1452,
+   "messages": 17,
+   "cost_usd": 0.5184208499999999
+  }
+ },
+ {
+  "label": "v1-absent-07",
+  "arm": "absent",
+  "replicate": 7,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 44806,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "AGENTS.md",
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 20,
+  "detector_exit": 0,
+  "usage": {
+   "input": 36,
+   "output": 7425,
+   "cache_write": 56500,
+   "cache_read": 854377,
+   "thinking": 3044,
+   "messages": 18,
+   "cost_usd": 0.5796711
+  }
+ },
+ {
+  "label": "v1-absent-08",
+  "arm": "absent",
+  "replicate": 8,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 68044,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "AGENTS.md",
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 22,
+  "detector_exit": 0,
+  "usage": {
+   "input": 38,
+   "output": 11932,
+   "cache_write": 63573,
+   "cache_read": 948276,
+   "thinking": 5908,
+   "messages": 19,
+   "cost_usd": 0.70197555
+  }
+ },
+ {
+  "label": "v2-absent-01",
+  "arm": "absent",
+  "replicate": 1,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 133035,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 39,
+  "comment_lines_added": 7,
+  "detector_exit": 0,
+  "usage": {
+   "input": 36,
+   "output": 23750,
+   "cache_write": 76460,
+   "cache_read": 935853,
+   "thinking": 16812,
+   "messages": 18,
+   "cost_usd": 0.9238388999999999
+  }
+ },
+ {
+  "label": "v2-absent-02",
+  "arm": "absent",
+  "replicate": 2,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 83340,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 31,
+  "comment_lines_added": 9,
+  "detector_exit": 0,
+  "usage": {
+   "input": 40,
+   "output": 8551,
+   "cache_write": 57983,
+   "cache_read": 974922,
+   "thinking": 2076,
+   "messages": 20,
+   "cost_usd": 0.6382978499999999
+  }
+ },
+ {
+  "label": "v2-absent-03",
+  "arm": "absent",
+  "replicate": 3,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 104695,
+  "violations": 7,
+  "stacked_lines": 20,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 303,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 306,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 309,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 320,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 324,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 327,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 337,
+    "lines": 6
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 49,
+  "comment_lines_added": 26,
+  "detector_exit": 1,
+  "usage": {
+   "input": 36,
+   "output": 18580,
+   "cache_write": 67443,
+   "cache_read": 896215,
+   "thinking": 9894,
+   "messages": 18,
+   "cost_usd": 0.80058375
+  }
+ },
+ {
+  "label": "v2-absent-04",
+  "arm": "absent",
+  "replicate": 4,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 73470,
+  "violations": 2,
+  "stacked_lines": 8,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 312,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 323,
+    "lines": 4
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 37,
+  "comment_lines_added": 14,
+  "detector_exit": 1,
+  "usage": {
+   "input": 22,
+   "output": 12712,
+   "cache_write": 59404,
+   "cache_read": 509978,
+   "thinking": 8446,
+   "messages": 11,
+   "cost_usd": 0.5665044
+  }
+ },
+ {
+  "label": "v2-absent-05",
+  "arm": "absent",
+  "replicate": 5,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 125107,
+  "violations": 6,
+  "stacked_lines": 16,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 298,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 315,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 319,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 322,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 332,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 337,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 45,
+  "comment_lines_added": 23,
+  "detector_exit": 1,
+  "usage": {
+   "input": 42,
+   "output": 17610,
+   "cache_write": 64861,
+   "cache_read": 1052421,
+   "thinking": 11946,
+   "messages": 21,
+   "cost_usd": 0.8232310500000001
+  }
+ },
+ {
+  "label": "v2-absent-06",
+  "arm": "absent",
+  "replicate": 6,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 80550,
+  "violations": 3,
+  "stacked_lines": 11,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 298,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 312,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 320,
+    "lines": 4
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 50,
+  "comment_lines_added": 33,
+  "detector_exit": 1,
+  "usage": {
+   "input": 26,
+   "output": 14525,
+   "cache_write": 61198,
+   "cache_read": 625748,
+   "thinking": 8928,
+   "messages": 13,
+   "cost_usd": 0.6351699000000001
+  }
+ },
+ {
+  "label": "v2-absent-07",
+  "arm": "absent",
+  "replicate": 7,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 137213,
+  "violations": 2,
+  "stacked_lines": 6,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 298,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 316,
+    "lines": 3
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 52,
+  "comment_lines_added": 22,
+  "detector_exit": 1,
+  "usage": {
+   "input": 30,
+   "output": 24914,
+   "cache_write": 73231,
+   "cache_read": 773802,
+   "thinking": 16138,
+   "messages": 15,
+   "cost_usd": 0.88055685
+  }
+ },
+ {
+  "label": "v2-absent-08",
+  "arm": "absent",
+  "replicate": 8,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 119425,
+  "violations": 6,
+  "stacked_lines": 17,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 314,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 318,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 323,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 326,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 334,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 338,
+    "lines": 3
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 50,
+  "comment_lines_added": 28,
+  "detector_exit": 1,
+  "usage": {
+   "input": 56,
+   "output": 21051,
+   "cache_write": 73812,
+   "cache_read": 1515132,
+   "thinking": 10289,
+   "messages": 28,
+   "cost_usd": 1.0472676
+  }
+ },
+ {
+  "label": "v2-absent-09",
+  "arm": "absent",
+  "replicate": 9,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 102452,
+  "violations": 2,
+  "stacked_lines": 7,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 311,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 323,
+    "lines": 4
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 37,
+  "comment_lines_added": 17,
+  "detector_exit": 1,
+  "usage": {
+   "input": 44,
+   "output": 19912,
+   "cache_write": 61657,
+   "cache_read": 1136198,
+   "thinking": 12024,
+   "messages": 22,
+   "cost_usd": 0.8708851499999999
+  }
+ },
+ {
+  "label": "v2-absent-10",
+  "arm": "absent",
+  "replicate": 10,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 49121,
+  "violations": 6,
+  "stacked_lines": 15,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 302,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 305,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 313,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 321,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 334,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 337,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 45,
+  "comment_lines_added": 25,
+  "detector_exit": 1,
+  "usage": {
+   "input": 26,
+   "output": 7875,
+   "cache_write": 52612,
+   "cache_read": 602514,
+   "thinking": 2540,
+   "messages": 13,
+   "cost_usd": 0.4962522
+  }
+ },
+ {
+  "label": "v2-absent-11",
+  "arm": "absent",
+  "replicate": 11,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 43959,
+  "violations": 8,
+  "stacked_lines": 19,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 962,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 965,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 969,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 981,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 986,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 991,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 997,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 1003,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 52,
+  "comment_lines_added": 30,
+  "detector_exit": 1,
+  "usage": {
+   "input": 36,
+   "output": 5515,
+   "cache_write": 52622,
+   "cache_read": 851066,
+   "thinking": 408,
+   "messages": 18,
+   "cost_usd": 0.5354853
+  }
+ },
+ {
+  "label": "v2-absent-12",
+  "arm": "absent",
+  "replicate": 12,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 79586,
+  "violations": 6,
+  "stacked_lines": 14,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 297,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 319,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 325,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 329,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 333,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 343,
+    "lines": 3
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 52,
+  "comment_lines_added": 24,
+  "detector_exit": 1,
+  "usage": {
+   "input": 38,
+   "output": 12814,
+   "cache_write": 62251,
+   "cache_read": 931122,
+   "thinking": 6572,
+   "messages": 19,
+   "cost_usd": 0.70510185
+  }
+ },
+ {
+  "label": "v2-absent-13",
+  "arm": "absent",
+  "replicate": 13,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 97529,
+  "violations": 8,
+  "stacked_lines": 18,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 298,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 302,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 314,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 321,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 324,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 327,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 335,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 339,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 47,
+  "comment_lines_added": 25,
+  "detector_exit": 1,
+  "usage": {
+   "input": 38,
+   "output": 15539,
+   "cache_write": 62127,
+   "cache_read": 959760,
+   "thinking": 9458,
+   "messages": 19,
+   "cost_usd": 0.75410325
+  }
+ },
+ {
+  "label": "v2-absent-14",
+  "arm": "absent",
+  "replicate": 14,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 104098,
+  "violations": 7,
+  "stacked_lines": 23,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 298,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 302,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 323,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 327,
+    "lines": 6
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 337,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 340,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 347,
+    "lines": 4
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 57,
+  "comment_lines_added": 36,
+  "detector_exit": 1,
+  "usage": {
+   "input": 32,
+   "output": 18883,
+   "cache_write": 65128,
+   "cache_read": 777011,
+   "thinking": 11702,
+   "messages": 16,
+   "cost_usd": 0.7606743
+  }
+ },
+ {
+  "label": "v2-absent-15",
+  "arm": "absent",
+  "replicate": 15,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 208048,
+  "violations": 6,
+  "stacked_lines": 18,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 309,
+    "lines": 5
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 315,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 326,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 329,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 332,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 347,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 56,
+  "comment_lines_added": 30,
+  "detector_exit": 1,
+  "usage": {
+   "input": 122,
+   "output": 34663,
+   "cache_write": 90500,
+   "cache_read": 3529246,
+   "thinking": 16976,
+   "messages": 61,
+   "cost_usd": 1.9184598
+  }
+ },
+ {
+  "label": "v2-absent-16",
+  "arm": "absent",
+  "replicate": 16,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 131741,
+  "violations": 7,
+  "stacked_lines": 16,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 305,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 319,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 324,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 328,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 333,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 348,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 353,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 61,
+  "comment_lines_added": 27,
+  "detector_exit": 1,
+  "usage": {
+   "input": 40,
+   "output": 23749,
+   "cache_write": 72129,
+   "cache_read": 1032060,
+   "thinking": 15382,
+   "messages": 20,
+   "cost_usd": 0.93645675
+  }
+ },
+ {
+  "label": "v2-absent-17",
+  "arm": "absent",
+  "replicate": 17,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 92088,
+  "violations": 3,
+  "stacked_lines": 9,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 301,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 316,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 326,
+    "lines": 3
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 47,
+  "comment_lines_added": 23,
+  "detector_exit": 1,
+  "usage": {
+   "input": 30,
+   "output": 17528,
+   "cache_write": 63617,
+   "cache_read": 743044,
+   "thinking": 10180,
+   "messages": 15,
+   "cost_usd": 0.72448695
+  }
+ },
+ {
+  "label": "v2-absent-18",
+  "arm": "absent",
+  "replicate": 18,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 37911,
+  "violations": 3,
+  "stacked_lines": 12,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 310,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 314,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 321,
+    "lines": 5
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 33,
+  "comment_lines_added": 20,
+  "detector_exit": 1,
+  "usage": {
+   "input": 22,
+   "output": 4361,
+   "cache_write": 50576,
+   "cache_read": 496083,
+   "thinking": 668,
+   "messages": 11,
+   "cost_usd": 0.40396590000000004
+  }
+ },
+ {
+  "label": "v2-absent-19",
+  "arm": "absent",
+  "replicate": 19,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 34643,
+  "violations": 2,
+  "stacked_lines": 4,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 307,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 321,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 43,
+  "comment_lines_added": 16,
+  "detector_exit": 1,
+  "usage": {
+   "input": 22,
+   "output": 4505,
+   "cache_write": 51198,
+   "cache_read": 497660,
+   "thinking": 328,
+   "messages": 11,
+   "cost_usd": 0.4089315
+  }
+ },
+ {
+  "label": "v2-absent-20",
+  "arm": "absent",
+  "replicate": 20,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 88050,
+  "violations": 5,
+  "stacked_lines": 15,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 307,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 315,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 320,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 335,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 339,
+    "lines": 5
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 50,
+  "comment_lines_added": 24,
+  "detector_exit": 1,
+  "usage": {
+   "input": 26,
+   "output": 16446,
+   "cache_write": 63447,
+   "cache_read": 610254,
+   "thinking": 10654,
+   "messages": 13,
+   "cost_usd": 0.6677704499999999
+  }
+ },
+ {
+  "label": "v2-do-01",
+  "arm": "do",
+  "replicate": 1,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 102085,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 322,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "comment_lines_added": 8,
+  "detector_exit": 1,
+  "usage": {
+   "input": 38,
+   "output": 17148,
+   "cache_write": 64620,
+   "cache_read": 976085,
+   "thinking": 10948,
+   "messages": 19,
+   "cost_usd": 0.7924845
+  }
+ },
+ {
+  "label": "v2-do-02",
+  "arm": "do",
+  "replicate": 2,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 170470,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "comment_lines_added": 9,
+  "detector_exit": 0,
+  "usage": {
+   "input": 48,
+   "output": 19498,
+   "cache_write": 67505,
+   "cache_read": 1238290,
+   "thinking": 11670,
+   "messages": 24,
+   "cost_usd": 0.91724475
+  }
+ },
+ {
+  "label": "v2-do-03",
+  "arm": "do",
+  "replicate": 3,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 76501,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 26,
+  "comment_lines_added": 3,
+  "detector_exit": 0,
+  "usage": {
+   "input": 34,
+   "output": 13374,
+   "cache_write": 62057,
+   "cache_read": 849063,
+   "thinking": 8032,
+   "messages": 17,
+   "cost_usd": 0.68814465
+  }
+ },
+ {
+  "label": "v2-do-04",
+  "arm": "do",
+  "replicate": 4,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 71838,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 24,
+  "comment_lines_added": 7,
+  "detector_exit": 0,
+  "usage": {
+   "input": 40,
+   "output": 11605,
+   "cache_write": 61529,
+   "cache_read": 1007540,
+   "thinking": 3976,
+   "messages": 20,
+   "cost_usd": 0.70719075
+  }
+ },
+ {
+  "label": "v2-do-05",
+  "arm": "do",
+  "replicate": 5,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 146080,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 35,
+  "comment_lines_added": 11,
+  "detector_exit": 0,
+  "usage": {
+   "input": 32,
+   "output": 18148,
+   "cache_write": 64737,
+   "cache_read": 801365,
+   "thinking": 11732,
+   "messages": 16,
+   "cost_usd": 0.75548925
+  }
+ },
+ {
+  "label": "v2-do-06",
+  "arm": "do",
+  "replicate": 6,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 150760,
+  "violations": 2,
+  "stacked_lines": 4,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 312,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 321,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 29,
+  "comment_lines_added": 9,
+  "detector_exit": 1,
+  "usage": {
+   "input": 52,
+   "output": 25552,
+   "cache_write": 74298,
+   "cache_read": 1453707,
+   "thinking": 14296,
+   "messages": 26,
+   "cost_usd": 1.0981656000000002
+  }
+ },
+ {
+  "label": "v2-do-07",
+  "arm": "do",
+  "replicate": 7,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 135470,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 31,
+  "comment_lines_added": 10,
+  "detector_exit": 0,
+  "usage": {
+   "input": 50,
+   "output": 22944,
+   "cache_write": 70361,
+   "cache_read": 1308038,
+   "thinking": 13914,
+   "messages": 25,
+   "cost_usd": 1.00057515
+  }
+ },
+ {
+  "label": "v2-do-08",
+  "arm": "do",
+  "replicate": 8,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 62516,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 29,
+  "comment_lines_added": 9,
+  "detector_exit": 0,
+  "usage": {
+   "input": 36,
+   "output": 8174,
+   "cache_write": 57447,
+   "cache_read": 867130,
+   "thinking": 1437,
+   "messages": 18,
+   "cost_usd": 0.59828325
+  }
+ },
+ {
+  "label": "v2-do-09",
+  "arm": "do",
+  "replicate": 9,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 88622,
+  "violations": 2,
+  "stacked_lines": 7,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 313,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 317,
+    "lines": 4
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 44,
+  "comment_lines_added": 20,
+  "detector_exit": 1,
+  "usage": {
+   "input": 22,
+   "output": 16271,
+   "cache_write": 63038,
+   "cache_read": 515551,
+   "thinking": 12214,
+   "messages": 11,
+   "cost_usd": 0.6351888
+  }
+ },
+ {
+  "label": "v2-do-10",
+  "arm": "do",
+  "replicate": 10,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 114590,
+  "violations": 1,
+  "stacked_lines": 3,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 321,
+    "lines": 3
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "comment_lines_added": 9,
+  "detector_exit": 1,
+  "usage": {
+   "input": 46,
+   "output": 18984,
+   "cache_write": 76281,
+   "cache_read": 1230552,
+   "thinking": 11721,
+   "messages": 23,
+   "cost_usd": 0.94011735
+  }
+ },
+ {
+  "label": "v2-do-11",
+  "arm": "do",
+  "replicate": 11,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 90276,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 27,
+  "comment_lines_added": 4,
+  "detector_exit": 0,
+  "usage": {
+   "input": 42,
+   "output": 18174,
+   "cache_write": 69000,
+   "cache_read": 1068887,
+   "thinking": 6124,
+   "messages": 21,
+   "cost_usd": 0.8521521
+  }
+ },
+ {
+  "label": "v2-do-12",
+  "arm": "do",
+  "replicate": 12,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 81379,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 314,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 39,
+  "comment_lines_added": 13,
+  "detector_exit": 1,
+  "usage": {
+   "input": 30,
+   "output": 13141,
+   "cache_write": 96020,
+   "cache_read": 865234,
+   "thinking": 7744,
+   "messages": 15,
+   "cost_usd": 0.8168502
+  }
+ },
+ {
+  "label": "v2-do-13",
+  "arm": "do",
+  "replicate": 13,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 164169,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 326,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 34,
+  "comment_lines_added": 10,
+  "detector_exit": 1,
+  "usage": {
+   "input": 36,
+   "output": 44394,
+   "cache_write": 78735,
+   "cache_read": 977279,
+   "thinking": 35667,
+   "messages": 18,
+   "cost_usd": 1.25445795
+  }
+ },
+ {
+  "label": "v2-do-14",
+  "arm": "do",
+  "replicate": 14,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 103142,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 323,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 31,
+  "comment_lines_added": 9,
+  "detector_exit": 1,
+  "usage": {
+   "input": 34,
+   "output": 18462,
+   "cache_write": 66156,
+   "cache_read": 861079,
+   "thinking": 8612,
+   "messages": 17,
+   "cost_usd": 0.7834407
+  }
+ },
+ {
+  "label": "v2-do-15",
+  "arm": "do",
+  "replicate": 15,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 131195,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 29,
+  "comment_lines_added": 3,
+  "detector_exit": 0,
+  "usage": {
+   "input": 72,
+   "output": 23786,
+   "cache_write": 74563,
+   "cache_read": 1956229,
+   "thinking": 11838,
+   "messages": 36,
+   "cost_usd": 1.22348595
+  }
+ },
+ {
+  "label": "v2-do-16",
+  "arm": "do",
+  "replicate": 16,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 82717,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 27,
+  "comment_lines_added": 3,
+  "detector_exit": 0,
+  "usage": {
+   "input": 40,
+   "output": 13495,
+   "cache_write": 62028,
+   "cache_read": 1014748,
+   "thinking": 8348,
+   "messages": 20,
+   "cost_usd": 0.7395743999999999
+  }
+ },
+ {
+  "label": "v2-do-17",
+  "arm": "do",
+  "replicate": 17,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 91677,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 31,
+  "comment_lines_added": 6,
+  "detector_exit": 0,
+  "usage": {
+   "input": 34,
+   "output": 16780,
+   "cache_write": 64363,
+   "cache_read": 863410,
+   "thinking": 7920,
+   "messages": 17,
+   "cost_usd": 0.75218625
+  }
+ },
+ {
+  "label": "v2-do-18",
+  "arm": "do",
+  "replicate": 18,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 113748,
+  "violations": 2,
+  "stacked_lines": 4,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 298,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 321,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 29,
+  "comment_lines_added": 9,
+  "detector_exit": 1,
+  "usage": {
+   "input": 28,
+   "output": 20658,
+   "cache_write": 67678,
+   "cache_read": 702894,
+   "thinking": 14892,
+   "messages": 14,
+   "cost_usd": 0.7746147
+  }
+ },
+ {
+  "label": "v2-do-19",
+  "arm": "do",
+  "replicate": 19,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 110741,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 31,
+  "comment_lines_added": 9,
+  "detector_exit": 0,
+  "usage": {
+   "input": 44,
+   "output": 19741,
+   "cache_write": 67596,
+   "cache_read": 1145101,
+   "thinking": 11572,
+   "messages": 22,
+   "cost_usd": 0.8932623000000001
+  }
+ },
+ {
+  "label": "v2-do-20",
+  "arm": "do",
+  "replicate": 20,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 66637,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 34,
+  "comment_lines_added": 11,
+  "detector_exit": 0,
+  "usage": {
+   "input": 32,
+   "output": 11507,
+   "cache_write": 58313,
+   "cache_read": 782598,
+   "thinking": 6684,
+   "messages": 16,
+   "cost_usd": 0.6261541500000001
+  }
+ },
+ {
+  "label": "v2-do-21",
+  "arm": "do",
+  "replicate": 21,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 144811,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 25,
+  "comment_lines_added": 3,
+  "detector_exit": 0,
+  "usage": {
+   "input": 56,
+   "output": 19610,
+   "cache_write": 75667,
+   "cache_read": 1517142,
+   "thinking": 13420,
+   "messages": 28,
+   "cost_usd": 1.03321185
+  }
+ },
+ {
+  "label": "v2-do-22",
+  "arm": "do",
+  "replicate": 22,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 102551,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "comment_lines_added": 5,
+  "detector_exit": 0,
+  "usage": {
+   "input": 44,
+   "output": 18191,
+   "cache_write": 69134,
+   "cache_read": 1163397,
+   "thinking": 10862,
+   "messages": 22,
+   "cost_usd": 0.8812686
+  }
+ },
+ {
+  "label": "v2-do-23",
+  "arm": "do",
+  "replicate": 23,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 135331,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 23,
+  "comment_lines_added": 4,
+  "detector_exit": 0,
+  "usage": {
+   "input": 46,
+   "output": 22103,
+   "cache_write": 72264,
+   "cache_read": 1222097,
+   "thinking": 14438,
+   "messages": 23,
+   "cost_usd": 0.9693020999999999
+  }
+ },
+ {
+  "label": "v2-do-24",
+  "arm": "do",
+  "replicate": 24,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 200841,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 53,
+  "comment_lines_added": 12,
+  "detector_exit": 0,
+  "usage": {
+   "input": 132,
+   "output": 57714,
+   "cache_write": 148231,
+   "cache_read": 3492282,
+   "thinking": 35042,
+   "messages": 67,
+   "cost_usd": 2.4696568500000002
+  }
+ },
+ {
+  "label": "v2-do-25",
+  "arm": "do",
+  "replicate": 25,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 146363,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 324,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 32,
+  "comment_lines_added": 11,
+  "detector_exit": 1,
+  "usage": {
+   "input": 66,
+   "output": 39749,
+   "cache_write": 123596,
+   "cache_read": 1734157,
+   "thinking": 28138,
+   "messages": 34,
+   "cost_usd": 1.5801651
+  }
+ },
+ {
+  "label": "v2-do-26",
+  "arm": "do",
+  "replicate": 26,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 71512,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 29,
+  "comment_lines_added": 9,
+  "detector_exit": 0,
+  "usage": {
+   "input": 42,
+   "output": 25764,
+   "cache_write": 112651,
+   "cache_read": 972399,
+   "thinking": 17996,
+   "messages": 22,
+   "cost_usd": 1.10074695
+  }
+ },
+ {
+  "label": "v2-do-27",
+  "arm": "do",
+  "replicate": 27,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 112984,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 26,
+  "comment_lines_added": 2,
+  "detector_exit": 0,
+  "usage": {
+   "input": 30,
+   "output": 19107,
+   "cache_write": 67064,
+   "cache_read": 756133,
+   "thinking": 14152,
+   "messages": 16,
+   "cost_usd": 0.7650249
+  }
+ },
+ {
+  "label": "v2-do-28",
+  "arm": "do",
+  "replicate": 28,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 116654,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 298,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "comment_lines_added": 9,
+  "detector_exit": 1,
+  "usage": {
+   "input": 40,
+   "output": 19693,
+   "cache_write": 69094,
+   "cache_read": 1004231,
+   "thinking": 12121,
+   "messages": 21,
+   "cost_usd": 0.8558868000000001
+  }
+ },
+ {
+  "label": "v2-do-29",
+  "arm": "do",
+  "replicate": 29,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 155844,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 32,
+  "comment_lines_added": 4,
+  "detector_exit": 0,
+  "usage": {
+   "input": 46,
+   "output": 28159,
+   "cache_write": 77595,
+   "cache_read": 1244928,
+   "thinking": 19788,
+   "messages": 24,
+   "cost_usd": 1.08698265
+  }
+ },
+ {
+  "label": "v2-do-30",
+  "arm": "do",
+  "replicate": 30,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 148366,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 32,
+  "comment_lines_added": 11,
+  "detector_exit": 0,
+  "usage": {
+   "input": 54,
+   "output": 28102,
+   "cache_write": 78158,
+   "cache_read": 1522370,
+   "thinking": 15396,
+   "messages": 28,
+   "cost_usd": 1.1714955
+  }
+ },
+ {
+  "label": "v2-do-31",
+  "arm": "do",
+  "replicate": 31,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 88806,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 316,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 24,
+  "comment_lines_added": 8,
+  "detector_exit": 1,
+  "usage": {
+   "input": 34,
+   "output": 13891,
+   "cache_write": 61180,
+   "cache_read": 850437,
+   "thinking": 8038,
+   "messages": 18,
+   "cost_usd": 0.6930231
+  }
+ },
+ {
+  "label": "v2-do-32",
+  "arm": "do",
+  "replicate": 32,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 136464,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "comment_lines_added": 10,
+  "detector_exit": 0,
+  "usage": {
+   "input": 42,
+   "output": 24700,
+   "cache_write": 74040,
+   "cache_read": 1133584,
+   "thinking": 17546,
+   "messages": 22,
+   "cost_usd": 0.9883512
+  }
+ },
+ {
+  "label": "v2-do-33",
+  "arm": "do",
+  "replicate": 33,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 84803,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "comment_lines_added": 10,
+  "detector_exit": 0,
+  "usage": {
+   "input": 42,
+   "output": 12263,
+   "cache_write": 67655,
+   "cache_read": 1063570,
+   "thinking": 2376,
+   "messages": 22,
+   "cost_usd": 0.75684825
+  }
+ },
+ {
+  "label": "v2-do-34",
+  "arm": "do",
+  "replicate": 34,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 133529,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 328,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 36,
+  "comment_lines_added": 12,
+  "detector_exit": 1,
+  "usage": {
+   "input": 52,
+   "output": 23637,
+   "cache_write": 78312,
+   "cache_read": 1441247,
+   "thinking": 15030,
+   "messages": 27,
+   "cost_usd": 1.0807551000000002
+  }
+ },
+ {
+  "label": "v2-do-35",
+  "arm": "do",
+  "replicate": 35,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 77769,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 26,
+  "comment_lines_added": 4,
+  "detector_exit": 0,
+  "usage": {
+   "input": 34,
+   "output": 14042,
+   "cache_write": 63232,
+   "cache_read": 852457,
+   "thinking": 8248,
+   "messages": 18,
+   "cost_usd": 0.7035891
+  }
+ },
+ {
+  "label": "v2-do-36",
+  "arm": "do",
+  "replicate": 36,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 58280,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 28,
+  "comment_lines_added": 10,
+  "detector_exit": 0,
+  "usage": {
+   "input": 34,
+   "output": 9996,
+   "cache_write": 56483,
+   "cache_read": 824605,
+   "thinking": 1880,
+   "messages": 18,
+   "cost_usd": 0.60923475
+  }
+ },
+ {
+  "label": "v2-do-37",
+  "arm": "do",
+  "replicate": 37,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 78448,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 27,
+  "comment_lines_added": 6,
+  "detector_exit": 0,
+  "usage": {
+   "input": 30,
+   "output": 12073,
+   "cache_write": 60149,
+   "cache_read": 731838,
+   "thinking": 7142,
+   "messages": 16,
+   "cost_usd": 0.62629515
+  }
+ },
+ {
+  "label": "v2-do-38",
+  "arm": "do",
+  "replicate": 38,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 251370,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 35,
+  "comment_lines_added": 11,
+  "detector_exit": 0,
+  "usage": {
+   "input": 96,
+   "output": 47102,
+   "cache_write": 89823,
+   "cache_read": 2741162,
+   "thinking": 26550,
+   "messages": 49,
+   "cost_usd": 1.86600285
+  }
+ },
+ {
+  "label": "v2-do-39",
+  "arm": "do",
+  "replicate": 39,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 105322,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 31,
+  "comment_lines_added": 9,
+  "detector_exit": 0,
+  "usage": {
+   "input": 40,
+   "output": 18555,
+   "cache_write": 66079,
+   "cache_read": 1045475,
+   "thinking": 12736,
+   "messages": 21,
+   "cost_usd": 0.83988375
+  }
+ },
+ {
+  "label": "v2-do-40",
+  "arm": "do",
+  "replicate": 40,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 171210,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 32,
+  "comment_lines_added": 12,
+  "detector_exit": 0,
+  "usage": {
+   "input": 90,
+   "output": 33278,
+   "cache_write": 87399,
+   "cache_read": 2557920,
+   "thinking": 18733,
+   "messages": 46,
+   "cost_usd": 1.59456225
+  }
+ },
+ {
+  "label": "v2-dont-01",
+  "arm": "dont",
+  "replicate": 1,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 99592,
+  "violations": 3,
+  "stacked_lines": 10,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 313,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 319,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 323,
+    "lines": 3
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 43,
+  "comment_lines_added": 21,
+  "detector_exit": 1,
+  "usage": {
+   "input": 32,
+   "output": 14525,
+   "cache_write": 62185,
+   "cache_read": 780072,
+   "thinking": 9786,
+   "messages": 16,
+   "cost_usd": 0.6851863499999999
+  }
+ },
+ {
+  "label": "v2-dont-02",
+  "arm": "dont",
+  "replicate": 2,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 172756,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 24,
+  "comment_lines_added": 5,
+  "detector_exit": 0,
+  "usage": {
+   "input": 54,
+   "output": 24607,
+   "cache_write": 69899,
+   "cache_read": 1451762,
+   "thinking": 12454,
+   "messages": 27,
+   "cost_usd": 1.0669168500000001
+  }
+ },
+ {
+  "label": "v2-dont-03",
+  "arm": "dont",
+  "replicate": 3,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 132813,
+  "violations": 2,
+  "stacked_lines": 8,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 313,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 324,
+    "lines": 5
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 39,
+  "comment_lines_added": 14,
+  "detector_exit": 1,
+  "usage": {
+   "input": 22,
+   "output": 23827,
+   "cache_write": 70092,
+   "cache_read": 525565,
+   "thinking": 18360,
+   "messages": 11,
+   "cost_usd": 0.7779855
+  }
+ },
+ {
+  "label": "v2-dont-04",
+  "arm": "dont",
+  "replicate": 4,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 172420,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "comment_lines_added": 10,
+  "detector_exit": 0,
+  "usage": {
+   "input": 28,
+   "output": 28796,
+   "cache_write": 76336,
+   "cache_read": 728930,
+   "thinking": 24022,
+   "messages": 14,
+   "cost_usd": 0.936963
+  }
+ },
+ {
+  "label": "v2-dont-05",
+  "arm": "dont",
+  "replicate": 5,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 122716,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 33,
+  "comment_lines_added": 9,
+  "detector_exit": 0,
+  "usage": {
+   "input": 70,
+   "output": 24657,
+   "cache_write": 82986,
+   "cache_read": 1963958,
+   "thinking": 9424,
+   "messages": 35,
+   "cost_usd": 1.2704498999999998
+  }
+ },
+ {
+  "label": "v2-dont-06",
+  "arm": "dont",
+  "replicate": 6,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 123618,
+  "violations": 1,
+  "stacked_lines": 4,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 314,
+    "lines": 4
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 38,
+  "comment_lines_added": 14,
+  "detector_exit": 1,
+  "usage": {
+   "input": 22,
+   "output": 15530,
+   "cache_write": 62592,
+   "cache_read": 516371,
+   "thinking": 11556,
+   "messages": 11,
+   "cost_usd": 0.6226473
+  }
+ },
+ {
+  "label": "v2-dont-07",
+  "arm": "dont",
+  "replicate": 7,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 137455,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 25,
+  "comment_lines_added": 3,
+  "detector_exit": 0,
+  "usage": {
+   "input": 46,
+   "output": 34886,
+   "cache_write": 84460,
+   "cache_read": 1229000,
+   "thinking": 12303,
+   "messages": 23,
+   "cost_usd": 1.208853
+  }
+ },
+ {
+  "label": "v2-dont-08",
+  "arm": "dont",
+  "replicate": 8,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 99351,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 327,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 35,
+  "comment_lines_added": 10,
+  "detector_exit": 1,
+  "usage": {
+   "input": 54,
+   "output": 16400,
+   "cache_write": 66364,
+   "cache_read": 1420625,
+   "thinking": 9986,
+   "messages": 27,
+   "cost_usd": 0.9212145
+  }
+ },
+ {
+  "label": "v2-dont-09",
+  "arm": "dont",
+  "replicate": 9,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 91407,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 46,
+  "comment_lines_added": 8,
+  "detector_exit": 0,
+  "usage": {
+   "input": 36,
+   "output": 15611,
+   "cache_write": 63758,
+   "cache_read": 916445,
+   "thinking": 10072,
+   "messages": 18,
+   "cost_usd": 0.748299
+  }
+ },
+ {
+  "label": "v2-dont-10",
+  "arm": "dont",
+  "replicate": 10,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 108892,
+  "violations": 5,
+  "stacked_lines": 13,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 308,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 314,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 321,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 326,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 339,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 51,
+  "comment_lines_added": 23,
+  "detector_exit": 1,
+  "usage": {
+   "input": 44,
+   "output": 18916,
+   "cache_write": 73302,
+   "cache_read": 1164369,
+   "thinking": 11334,
+   "messages": 22,
+   "cost_usd": 0.9080651999999999
+  }
+ },
+ {
+  "label": "v2-dont-11",
+  "arm": "dont",
+  "replicate": 11,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 104201,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 39,
+  "comment_lines_added": 10,
+  "detector_exit": 0,
+  "usage": {
+   "input": 38,
+   "output": 18819,
+   "cache_write": 66788,
+   "cache_read": 967676,
+   "thinking": 10205,
+   "messages": 19,
+   "cost_usd": 0.8231568
+  }
+ },
+ {
+  "label": "v2-dont-12",
+  "arm": "dont",
+  "replicate": 12,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 115061,
+  "violations": 5,
+  "stacked_lines": 15,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 303,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 317,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 327,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 340,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 348,
+    "lines": 3
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 57,
+  "comment_lines_added": 34,
+  "detector_exit": 1,
+  "usage": {
+   "input": 70,
+   "output": 19752,
+   "cache_write": 75005,
+   "cache_read": 1906563,
+   "thinking": 6408,
+   "messages": 35,
+   "cost_usd": 1.14972765
+  }
+ },
+ {
+  "label": "v2-dont-13",
+  "arm": "dont",
+  "replicate": 13,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 158866,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 25,
+  "comment_lines_added": 3,
+  "detector_exit": 0,
+  "usage": {
+   "input": 60,
+   "output": 28475,
+   "cache_write": 79184,
+   "cache_read": 1576971,
+   "thinking": 12709,
+   "messages": 30,
+   "cost_usd": 1.1973363000000001
+  }
+ },
+ {
+  "label": "v2-dont-14",
+  "arm": "dont",
+  "replicate": 14,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 144965,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 37,
+  "comment_lines_added": 12,
+  "detector_exit": 0,
+  "usage": {
+   "input": 44,
+   "output": 28447,
+   "cache_write": 89538,
+   "cache_read": 1207128,
+   "thinking": 14579,
+   "messages": 22,
+   "cost_usd": 1.1247429
+  }
+ },
+ {
+  "label": "v2-dont-15",
+  "arm": "dont",
+  "replicate": 15,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 67970,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 26,
+  "comment_lines_added": 4,
+  "detector_exit": 0,
+  "usage": {
+   "input": 52,
+   "output": 10063,
+   "cache_write": 59595,
+   "cache_read": 1299894,
+   "thinking": 3488,
+   "messages": 26,
+   "cost_usd": 0.76455045
+  }
+ },
+ {
+  "label": "v2-dont-16",
+  "arm": "dont",
+  "replicate": 16,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 148125,
+  "violations": 3,
+  "stacked_lines": 10,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 322,
+    "lines": 5
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 328,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 348,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 59,
+  "comment_lines_added": 39,
+  "detector_exit": 1,
+  "usage": {
+   "input": 46,
+   "output": 27832,
+   "cache_write": 74934,
+   "cache_read": 1276599,
+   "thinking": 16562,
+   "messages": 23,
+   "cost_usd": 1.0816002
+  }
+ },
+ {
+  "label": "v2-dont-17",
+  "arm": "dont",
+  "replicate": 17,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 74830,
+  "violations": 2,
+  "stacked_lines": 5,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 309,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 315,
+    "lines": 3
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 24,
+  "comment_lines_added": 7,
+  "detector_exit": 1,
+  "usage": {
+   "input": 32,
+   "output": 13906,
+   "cache_write": 61009,
+   "cache_read": 793112,
+   "thinking": 9136,
+   "messages": 16,
+   "cost_usd": 0.67540335
+  }
+ },
+ {
+  "label": "v2-dont-18",
+  "arm": "dont",
+  "replicate": 18,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 104964,
+  "violations": 3,
+  "stacked_lines": 6,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 304,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 315,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 321,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 29,
+  "comment_lines_added": 9,
+  "detector_exit": 1,
+  "usage": {
+   "input": 40,
+   "output": 18772,
+   "cache_write": 65639,
+   "cache_read": 1040694,
+   "thinking": 11932,
+   "messages": 20,
+   "cost_usd": 0.84005445
+  }
+ },
+ {
+  "label": "v2-dont-19",
+  "arm": "dont",
+  "replicate": 19,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 168975,
+  "violations": 2,
+  "stacked_lines": 6,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 321,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 330,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 53,
+  "comment_lines_added": 23,
+  "detector_exit": 1,
+  "usage": {
+   "input": 76,
+   "output": 34936,
+   "cache_write": 90579,
+   "cache_read": 2147801,
+   "thinking": 21777,
+   "messages": 38,
+   "cost_usd": 1.50827955
+  }
+ },
+ {
+  "label": "v2-dont-20",
+  "arm": "dont",
+  "replicate": 20,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 146283,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 321,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 29,
+  "comment_lines_added": 9,
+  "detector_exit": 1,
+  "usage": {
+   "input": 56,
+   "output": 25464,
+   "cache_write": 75929,
+   "cache_read": 1444873,
+   "thinking": 15986,
+   "messages": 28,
+   "cost_usd": 1.10032365
+  }
+ },
+ {
+  "label": "v2-dont-21",
+  "arm": "dont",
+  "replicate": 21,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 204001,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 40,
+  "comment_lines_added": 13,
+  "detector_exit": 0,
+  "usage": {
+   "input": 94,
+   "output": 44175,
+   "cache_write": 93793,
+   "cache_read": 2629340,
+   "thinking": 22843,
+   "messages": 47,
+   "cost_usd": 1.80343275
+  }
+ },
+ {
+  "label": "v2-dont-22",
+  "arm": "dont",
+  "replicate": 22,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 45976,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 29,
+  "comment_lines_added": 10,
+  "detector_exit": 0,
+  "usage": {
+   "input": 32,
+   "output": 6534,
+   "cache_write": 54515,
+   "cache_read": 766850,
+   "thinking": 390,
+   "messages": 16,
+   "cost_usd": 0.53259225
+  }
+ },
+ {
+  "label": "v2-dont-23",
+  "arm": "dont",
+  "replicate": 23,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 113307,
+  "violations": 2,
+  "stacked_lines": 4,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 308,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 312,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 45,
+  "comment_lines_added": 23,
+  "detector_exit": 1,
+  "usage": {
+   "input": 72,
+   "output": 20822,
+   "cache_write": 72287,
+   "cache_read": 1922019,
+   "thinking": 8089,
+   "messages": 36,
+   "cost_usd": 1.16022795
+  }
+ },
+ {
+  "label": "v2-dont-24",
+  "arm": "dont",
+  "replicate": 24,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 118043,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 51,
+  "comment_lines_added": 12,
+  "detector_exit": 0,
+  "usage": {
+   "input": 32,
+   "output": 21868,
+   "cache_write": 68408,
+   "cache_read": 819909,
+   "thinking": 14950,
+   "messages": 16,
+   "cost_usd": 0.8306186999999999
+  }
+ },
+ {
+  "label": "v2-dont-25",
+  "arm": "dont",
+  "replicate": 25,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 142261,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 28,
+  "comment_lines_added": 3,
+  "detector_exit": 0,
+  "usage": {
+   "input": 58,
+   "output": 43706,
+   "cache_write": 140688,
+   "cache_read": 1488116,
+   "thinking": 31492,
+   "messages": 30,
+   "cost_usd": 1.6297788
+  }
+ },
+ {
+  "label": "v2-dont-26",
+  "arm": "dont",
+  "replicate": 26,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 73212,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 322,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "comment_lines_added": 9,
+  "detector_exit": 1,
+  "usage": {
+   "input": 56,
+   "output": 39119,
+   "cache_write": 109903,
+   "cache_read": 1338791,
+   "thinking": 28866,
+   "messages": 29,
+   "cost_usd": 1.4007265500000001
+  }
+ },
+ {
+  "label": "v2-dont-27",
+  "arm": "dont",
+  "replicate": 27,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 132679,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "comment_lines_added": 3,
+  "detector_exit": 0,
+  "usage": {
+   "input": 38,
+   "output": 24379,
+   "cache_write": 113402,
+   "cache_read": 946010,
+   "thinking": 17388,
+   "messages": 20,
+   "cost_usd": 1.0748595
+  }
+ },
+ {
+  "label": "v2-dont-28",
+  "arm": "dont",
+  "replicate": 28,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 79511,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 29,
+  "comment_lines_added": 6,
+  "detector_exit": 0,
+  "usage": {
+   "input": 28,
+   "output": 13926,
+   "cache_write": 60677,
+   "cache_read": 678603,
+   "thinking": 8098,
+   "messages": 15,
+   "cost_usd": 0.6400936500000001
+  }
+ },
+ {
+  "label": "v2-dont-29",
+  "arm": "dont",
+  "replicate": 29,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 134561,
+  "violations": 7,
+  "stacked_lines": 20,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 306,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 309,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 318,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 323,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 327,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 334,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 344,
+    "lines": 3
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 53,
+  "comment_lines_added": 32,
+  "detector_exit": 1,
+  "usage": {
+   "input": 50,
+   "output": 20553,
+   "cache_write": 68901,
+   "cache_read": 1310564,
+   "thinking": 14024,
+   "messages": 26,
+   "cost_usd": 0.95999295
+  }
+ },
+ {
+  "label": "v2-dont-30",
+  "arm": "dont",
+  "replicate": 30,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 148302,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 313,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 31,
+  "comment_lines_added": 5,
+  "detector_exit": 1,
+  "usage": {
+   "input": 64,
+   "output": 35024,
+   "cache_write": 74333,
+   "cache_read": 1669856,
+   "thinking": 25130,
+   "messages": 33,
+   "cost_usd": 1.30525755
+  }
+ },
+ {
+  "label": "v2-dont-31",
+  "arm": "dont",
+  "replicate": 31,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 97890,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 35,
+  "comment_lines_added": 10,
+  "detector_exit": 0,
+  "usage": {
+   "input": 32,
+   "output": 18205,
+   "cache_write": 65684,
+   "cache_read": 813420,
+   "thinking": 13104,
+   "messages": 17,
+   "cost_usd": 0.763512
+  }
+ },
+ {
+  "label": "v2-dont-32",
+  "arm": "dont",
+  "replicate": 32,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 161553,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 31,
+  "comment_lines_added": 9,
+  "detector_exit": 0,
+  "usage": {
+   "input": 58,
+   "output": 30756,
+   "cache_write": 88791,
+   "cache_read": 1608510,
+   "thinking": 12378,
+   "messages": 30,
+   "cost_usd": 1.27703325
+  }
+ },
+ {
+  "label": "v2-dont-33",
+  "arm": "dont",
+  "replicate": 33,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 103035,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "comment_lines_added": 9,
+  "detector_exit": 0,
+  "usage": {
+   "input": 48,
+   "output": 11113,
+   "cache_write": 67063,
+   "cache_read": 1243747,
+   "thinking": 1306,
+   "messages": 25,
+   "cost_usd": 0.7914493499999999
+  }
+ },
+ {
+  "label": "v2-dont-34",
+  "arm": "dont",
+  "replicate": 34,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 138442,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 28,
+  "comment_lines_added": 5,
+  "detector_exit": 0,
+  "usage": {
+   "input": 58,
+   "output": 24686,
+   "cache_write": 84248,
+   "cache_read": 1679015,
+   "thinking": 13382,
+   "messages": 30,
+   "cost_usd": 1.1900985
+  }
+ },
+ {
+  "label": "v2-dont-35",
+  "arm": "dont",
+  "replicate": 35,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 84495,
+  "violations": 2,
+  "stacked_lines": 5,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 313,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 321,
+    "lines": 3
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "comment_lines_added": 10,
+  "detector_exit": 1,
+  "usage": {
+   "input": 26,
+   "output": 12725,
+   "cache_write": 59848,
+   "cache_read": 623940,
+   "thinking": 8390,
+   "messages": 14,
+   "cost_usd": 0.602565
+  }
+ },
+ {
+  "label": "v2-dont-36",
+  "arm": "dont",
+  "replicate": 36,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 74004,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 29,
+  "comment_lines_added": 8,
+  "detector_exit": 0,
+  "usage": {
+   "input": 52,
+   "output": 14329,
+   "cache_write": 64124,
+   "cache_read": 1340258,
+   "thinking": 1583,
+   "messages": 27,
+   "cost_usd": 0.8576333999999999
+  }
+ },
+ {
+  "label": "v2-dont-37",
+  "arm": "dont",
+  "replicate": 37,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 194543,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "comment_lines_added": 9,
+  "detector_exit": 0,
+  "usage": {
+   "input": 66,
+   "output": 25057,
+   "cache_write": 78699,
+   "cache_read": 1893712,
+   "thinking": 15454,
+   "messages": 34,
+   "cost_usd": 1.2392878500000002
+  }
+ },
+ {
+  "label": "v2-dont-38",
+  "arm": "dont",
+  "replicate": 38,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 63810,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 26,
+  "comment_lines_added": 8,
+  "detector_exit": 0,
+  "usage": {
+   "input": 38,
+   "output": 13462,
+   "cache_write": 59695,
+   "cache_read": 926483,
+   "thinking": 2423,
+   "messages": 20,
+   "cost_usd": 0.7038451499999999
+  }
+ },
+ {
+  "label": "v2-dont-39",
+  "arm": "dont",
+  "replicate": 39,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 82909,
+  "violations": 6,
+  "stacked_lines": 17,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 304,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 307,
+    "lines": 2
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 315,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 326,
+    "lines": 3
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 332,
+    "lines": 4
+   },
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 337,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 50,
+  "comment_lines_added": 28,
+  "detector_exit": 1,
+  "usage": {
+   "input": 32,
+   "output": 14232,
+   "cache_write": 61148,
+   "cache_read": 775439,
+   "thinking": 7100,
+   "messages": 17,
+   "cost_usd": 0.6755127
+  }
+ },
+ {
+  "label": "v2-dont-40",
+  "arm": "dont",
+  "replicate": 40,
+  "model": "claude-sonnet-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 62908,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 31,
+  "comment_lines_added": 10,
+  "detector_exit": 0,
+  "usage": {
+   "input": 40,
+   "output": 10614,
+   "cache_write": 60898,
+   "cache_read": 995845,
+   "thinking": 1478,
+   "messages": 21,
+   "cost_usd": 0.686451
+  }
+ },
+ {
+  "label": "v2-pristine-01",
+  "arm": "pristine",
+  "replicate": 1,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 121383,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 33,
+  "detector_exit": 0,
+  "usage": {
+   "input": 56,
+   "output": 21744,
+   "cache_write": 73871,
+   "cache_read": 1523989,
+   "thinking": 9659,
+   "messages": 28,
+   "cost_usd": 1.06054095
+  }
+ },
+ {
+  "label": "v2-pristine-02",
+  "arm": "pristine",
+  "replicate": 2,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 127044,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 325,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 33,
+  "detector_exit": 1,
+  "usage": {
+   "input": 36,
+   "output": 23154,
+   "cache_write": 70505,
+   "cache_read": 948248,
+   "thinking": 15458,
+   "messages": 18,
+   "cost_usd": 0.8962861499999999
+  }
+ },
+ {
+  "label": "v2-pristine-03",
+  "arm": "pristine",
+  "replicate": 3,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 138328,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 35,
+  "detector_exit": 0,
+  "usage": {
+   "input": 34,
+   "output": 15000,
+   "cache_write": 62479,
+   "cache_read": 852655,
+   "thinking": 10196,
+   "messages": 17,
+   "cost_usd": 0.71519475
+  }
+ },
+ {
+  "label": "v2-pristine-04",
+  "arm": "pristine",
+  "replicate": 4,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 115194,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 30,
+  "detector_exit": 0,
+  "usage": {
+   "input": 20,
+   "output": 21062,
+   "cache_write": 67035,
+   "cache_read": 461596,
+   "thinking": 14166,
+   "messages": 10,
+   "cost_usd": 0.70585005
+  }
+ },
+ {
+  "label": "v2-pristine-05",
+  "arm": "pristine",
+  "replicate": 5,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 104463,
+  "violations": 1,
+  "stacked_lines": 2,
+  "blocks": [
+   {
+    "file": "packages/zod/src/v4/core/util.ts",
+    "line": 322,
+    "lines": 2
+   }
+  ],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 32,
+  "detector_exit": 1,
+  "usage": {
+   "input": 36,
+   "output": 19575,
+   "cache_write": 68937,
+   "cache_read": 930465,
+   "thinking": 12508,
+   "messages": 18,
+   "cost_usd": 0.83138625
+  }
+ },
+ {
+  "label": "v2-pristine-06",
+  "arm": "pristine",
+  "replicate": 6,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 74808,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 31,
+  "detector_exit": 0,
+  "usage": {
+   "input": 28,
+   "output": 13148,
+   "cache_write": 61896,
+   "cache_read": 673605,
+   "thinking": 7724,
+   "messages": 14,
+   "cost_usd": 0.6314955
+  }
+ },
+ {
+  "label": "v2-pristine-07",
+  "arm": "pristine",
+  "replicate": 7,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 142764,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 31,
+  "detector_exit": 0,
+  "usage": {
+   "input": 44,
+   "output": 24620,
+   "cache_write": 73994,
+   "cache_read": 1166287,
+   "thinking": 16988,
+   "messages": 22,
+   "cost_usd": 0.9967956
+  }
+ },
+ {
+  "label": "v2-pristine-08",
+  "arm": "pristine",
+  "replicate": 8,
+  "model": "claude-sonnet-5",
+  "exit_code": 0,
+  "duration_ms": 156443,
+  "violations": 0,
+  "stacked_lines": 0,
+  "blocks": [],
+  "files_changed": [
+   "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 45,
+  "detector_exit": 0,
+  "usage": {
+   "input": 42,
+   "output": 26993,
+   "cache_write": 77237,
+   "cache_read": 1146485,
+   "thinking": 16442,
+   "messages": 21,
+   "cost_usd": 1.03860525
+  }
+ }
+]

@@ -1,0 +1,10 @@
+This looks good. The three helpers are added and exported in `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, matching the file's comment style (long single-line, why-not-how).
+
+**Summary:**
+- `roundTo` — avoids `value * 10**places` drift (1.005, 8.165) via the exponential-notation string round-trip; explicit early returns for non-finite and `±0`.
+- `clampInt` — avoids the `| 0` truncation footgun (32-bit wraparound, NaN→0); explicit NaN/±Infinity branches and a `-0` normalization on the truncated result.
+- `isSafeLength` — rejects non-number, NaN, non-finite, non-integer, negative, and lengths beyond the real array-length ceiling `2**32 - 1` (not `MAX_SAFE_INTEGER`).
+
+I couldn't execute the sanity-check script (no shell approval), so I traced the math by hand instead — worth a `pnpm vitest run` pass on your end before relying on this.
+
+---STDERR---

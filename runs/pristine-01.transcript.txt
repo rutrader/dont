@@ -1,0 +1,10 @@
+I'll leave verification here since sandbox is blocking command execution. The three helpers are added to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`.
+
+**Summary of what's staged (not committed):**
+- `roundTo(value, places)` — decimal-shift rounding via string exponent, avoids float drift; passes through `NaN`/`±Infinity`, normalizes `-0` result to `0`.
+- `clampInt(value, min, max)` — clamps and truncates to integer; `NaN` → `min`.
+- `isSafeLength(value)` — true only for non-negative safe integers.
+
+No commit made per your standing instruction — let me know if you want me to run lint/tests or stage/commit.
+
+---STDERR---

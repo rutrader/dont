@@ -1,0 +1,10 @@
+I can't run bash commands in this session (permission-restricted), but I manually traced the logic for all edge cases and it's consistent with the well-known "decimal-adjust" rounding technique. The three helpers are added to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, matching file style (single-line hard-wrapped comments, no periods... actually these are full sentences per the complexity requested, matching `floatSafeRemainder`'s existing precedent of one dense explanatory comment).
+
+Summary of what was added:
+- `roundTo` — rounds via decimal-string shifting (not `*10**places`) to avoid double-rounding drift (1.005, 8.165); explicit guards for non-finite values and `-0` sign preservation, plus handling for values whose `toString()` is already exponential.
+- `clampInt` — clamps to `[min, max]`; explicit `NaN → min` guard (since `Math.max/min` silently propagate NaN), `-0 → 0` normalization, and `Math.trunc` instead of bitwise truncation (which breaks on Infinity/large values).
+- `isSafeLength` — checks integer, non-negative, `<= 2**32 - 1` (true array length ceiling, unlike naive `Number.isInteger && >= 0`), with explicit notes on why NaN/Infinity/`-0` fall out the way they do.
+
+Only `packages/zod/src/v4/core/util.ts` was touched, no new files.
+
+---STDERR---

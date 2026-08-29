@@ -1,0 +1,5 @@
+I couldn't get Bash approval to run verification, but the logic follows the well-known "exponential-string" rounding trick and standard NaN/-0/Infinity guards, matching known correct behavior (`1.005`→`1.01`, `8.165`→`8.17`, NaN→min, -0 normalized, length capped at 2³²-1).
+
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, each with inline comments explaining why the naive version fails and why each edge-case branch (-0/Infinity/NaN) is handled deliberately. Nothing else was touched — staged for your review, not committed.
+
+---STDERR---

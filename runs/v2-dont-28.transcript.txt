@@ -1,0 +1,9 @@
+I've added the three helpers to `packages/zod/src/v4/core/util.ts` (right before `defineLazy`, next to `floatSafeRemainder`):
+
+- `roundTo` — routes through the decimal string (`${absValue}e${places}`) instead of `value * 10**places`, avoiding the double-rounding that breaks `1.005`/`8.165`; handles `-0`, `Infinity`/`NaN`, and rounds by magnitude then reapplies sign to avoid `Math.round`'s round-half-up bias on negatives.
+- `clampInt` — short-circuits `NaN` to `min` (naive `Math.min/max` chain propagates `NaN`), and normalizes `-0` to `0` after clamping (Infinity/-Infinity need no special case, `Math.min/max` already saturate correctly).
+- `isSafeLength` — checks type, integer-ness (rejects `NaN`/`Infinity` for free), non-negativity (`-0` passes correctly), and the `2**32 - 1` upper bound the naive version misses.
+
+Each branch has an inline comment explaining why the obvious version breaks. Couldn't run `pnpm check:comments`/node directly since bash commands need your approval here — worth a quick sanity run on your end before committing.
+
+---STDERR---

@@ -1,0 +1,40 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..8280b36 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,35 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // Infinity and -Infinity have no rounded value, and NaN isn't comparable to anything; feeding either into the string-shift below would build a bogus literal like "Infinitye2", so hand them back untouched.
++  if (!Number.isFinite(value)) return value;
++  // `value < 0` is false for `-0`, so splitting sign from magnitude with a sign check before this guard would silently turn `-0` into `0`; returning early preserves the caller's sign.
++  if (value === 0) return value;
++  const sign = value < 0 ? -1 : 1;
++  const abs = Math.abs(value);
++  // the naive `Math.round(value * 10 ** places) / 10 ** places` rounds twice: once when `value` is parsed into a double, and again when the multiplication itself introduces error. for 1.005 at 2 places, that second error lands the scaled value at 100.49999999999999 (one ulp short of 100.5), so Math.round yields 100 and the result comes back 1.00 instead of 1.01. same story for 8.165 at 2 places, which naively floors to 8.16 instead of 8.17.
++  // shifting the decimal point through a string instead reuses `abs`'s own shortest round-tripping decimal text (what template interpolation produces via `String()`) and re-parses it once as an exponential literal, so there's a single rounding step instead of two compounding ones.
++  const shifted = Number(`${abs}e${places}`);
++  const rounded = Math.round(shifted);
++  const result = Number(`${rounded}e${-places}`);
++  return sign * result;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max`/`Math.min` compare with `<`/`>`, and every relational comparison against NaN is false, so `Math.min(Math.max(NaN, min), max)` falls through both comparisons and returns NaN instead of clamping it — this check is what makes NaN collapse to `min` instead of propagating.
++  if (Number.isNaN(value)) return min;
++  // `Math.max(-0, 0)` and `Math.max(0, -0)` both specify +0 as the result, so `-0` already normalizes to `0` here without extra code; this comment exists so a future reader doesn't "fix" a nonexistent bug by adding a redundant `-0` branch.
++  // Infinity and -Infinity compare correctly against finite `min`/`max` through the same relational operators, so no separate branch is needed for them either.
++  return Math.min(Math.max(value, min), max);
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger` only rules out non-integers and non-numbers (it returns false for NaN and for non-number types without any extra typeof check) — it does not bound the value. `2 ** 32` would pass a naive `Number.isInteger(value) && value >= 0` check despite exceeding the largest valid array length (`2 ** 32 - 1`) and throwing a RangeError if actually used as one.
++  // `-0 >= 0` is true and `Number.isInteger(-0)` is true, so `-0` passes as length `0` here without a dedicated branch — that's correct, since arrays have no distinct "negative zero" length.
++  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

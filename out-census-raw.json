@@ -1,0 +1,274 @@
+[
+ {
+  "line": 30,
+  "text": "All tests must be written in TypeScript - never use JavaScript"
+ },
+ {
+  "line": 32,
+  "text": "Features without tests are incomplete - every new feature or bug fix needs test coverage"
+ },
+ {
+  "line": 33,
+  "text": "Don't skip tests due to type issues - fix the types instead"
+ },
+ {
+  "line": 35,
+  "text": "Keep added tests as minimal and dense as possible without sacrificing comprehensiveness; avoid redundant assertions or broad fixtures when a focused case proves the behavior."
+ },
+ {
+  "line": 36,
+  "text": "No log statements (`console.log`, `debugger`) in tests or production code"
+ },
+ {
+  "line": 37,
+  "text": "Never stack prose across consecutive `//` lines."
+ },
+ {
+  "line": 37,
+  "text": "Lines have no maximum width here — the editor wraps for display — so a paragraph split across several `//` lines is just a hard-wrapped line, and hard wrapping breaks search, diffs and editing."
+ },
+ {
+  "line": 38,
+  "text": "Keep comments SHORT AND TIGHT — one lowercase sentence fragment, one clause, no trailing period."
+ },
+ {
+  "line": 38,
+  "text": "Never a capitalized full sentence, and never two of them."
+ },
+ {
+  "line": 38,
+  "text": "Extreme concision: say only what the code cannot say, and cut the setup sentence, the recap, and the same point restated in different words; a comment that needs three sentences usually means the code should be clearer."
+ },
+ {
+  "line": 40,
+  "text": "Use `util.defineLazy()` for computed properties to avoid circular dependencies"
+ },
+ {
+  "line": 41,
+  "text": "Never branch on specific schema types in shared code."
+ },
+ {
+  "line": 41,
+  "text": "No `def.type === \"optional\"` conditionals, no hardcoded lists of wrapper type names, no walks up the wrapper chain hunting for a particular type."
+ },
+ {
+  "line": 41,
+  "text": "This is not negotiable in the parse paths; a PR that adds edge-case conditional logic keyed on schema types will be rejected regardless of how well it is tested."
+ },
+ {
+  "line": 43,
+  "text": "A change that improves one and is only checked on that one is not finished."
+ },
+ {
+  "line": 45,
+  "text": "A self-explanatory type or symbol name needs no doc comment."
+ },
+ {
+  "line": 45,
+  "text": "When a comment is genuinely required, write one short sentence describing behavior — not history, rationale, or examples."
+ },
+ {
+  "line": 45,
+  "text": "Don't add interface-level JSDoc that just restates the interface name."
+ },
+ {
+  "line": 47,
+  "text": "When creating a PR, do not include a separate test plan section in the body."
+ },
+ {
+  "line": 48,
+  "text": "Format validators (`z.iso.*`, `z.email()`, `z.url()`, `z.uuid()`, …) are deliberately narrower than the specs they're named after. \"The spec allows X\" is not a reason to accept X — see \"Format validators: spec compliance is not the bar\" below."
+ },
+ {
+  "line": 49,
+  "text": "NEVER bump the version in `packages/zod/package.json` (or any package's `package.json`)."
+ },
+ {
+  "line": 70,
+  "text": "**Allocating benchmarks can't be timed by a fixed-duration loop.** `z.array().parse()` allocates per call, so a time-boxed harness samples whatever the collector is doing — it gave +8.2% and −17.3% on consecutive identical runs."
+ },
+ {
+  "line": 75,
+  "text": "Most of the memory in a schema is its own-property count, not its closures."
+ },
+ {
+  "line": 75,
+  "text": "V8 sizes an instance's backing store in steps and `$constructor` assigns nothing itself, so instances get no in-object slots: **≤12 own properties cost 128 bytes, 13–20 cost 848, ≥21 cost 1616** (`packages/bench/memory/prop-slack.ts` measures this)."
+ },
+ {
+  "line": 79,
+  "text": "It caught four real regressions that tests did not."
+ },
+ {
+  "line": 81,
+  "text": "**A bound function pays a call-time trampoline.** Fine for cold builder methods, measurably not fine on the parse path."
+ },
+ {
+  "line": 85,
+  "text": "There is no undo."
+ },
+ {
+  "line": 109,
+  "text": "Zod's format validators — `z.iso.*`, `z.email()`, `z.url()`, `z.uuid()`, and the rest — are named after specs but do not implement them."
+ },
+ {
+  "line": 109,
+  "text": "That narrowness is the product, not a gap in it."
+ },
+ {
+  "line": 111,
+  "text": "So **\"the spec allows X, therefore Zod must accept X\" is not an argument**, and a PR that widens a format regex on that basis alone will be closed."
+ },
+ {
+  "line": 111,
+  "text": "The question is never what the spec permits; it's whether accepting the wider form helps more people than rejecting it hurts."
+ },
+ {
+  "line": 111,
+  "text": "A form that only appears when someone reads the grammar and constructs a string from it is not — when one of those reaches a validator in production it's a bug or an attack, and rejecting it is the useful behavior."
+ },
+ {
+  "line": 113,
+  "text": "Three things make a widening request an automatic no:"
+ },
+ {
+  "line": 115,
+  "text": "**The spec permits the form only \"by mutual agreement\" of the two parties.** A general-purpose validator is never party to that agreement, so it can't honor the clause."
+ },
+ {
+  "line": 116,
+  "text": "**The wider form breaks the JSON Schema output.** `z.iso.datetime()` and `z.iso.date()` emit `format: \"date-time\"` and `format: \"date\"`, which mean RFC 3339 — four-digit years, no sign."
+ },
+ {
+  "line": 121,
+  "text": "That escape hatch is the answer, not a wider default."
+ },
+ {
+  "line": 129,
+  "text": "When investigating a PR from its worktree, resolve the root repo first (`git worktree list | head -1`) and write results back there; a relative write lands in the worktree's own ignored `.triage/` where nobody will find it."
+ },
+ {
+  "line": 156,
+  "text": "Do NOT use `gh pr checkout --detach` for this — it moves your _current_ working tree into detached HEAD instead of creating a worktree."
+ },
+ {
+  "line": 157,
+  "text": "Both are fast and act as a safety net — don't bypass with `--no-verify` unless you have a specific reason."
+ },
+ {
+  "line": 158,
+  "text": "**Preserve contributor commits.** Never `git reset --hard` or otherwise rewrite history that erases the contributor's work, even if you're rewriting the actual change."
+ },
+ {
+  "line": 163,
+  "text": "The register is authoritative and friendly — concise, not bubbly, not over-explaining, not effusive."
+ },
+ {
+  "line": 163,
+  "text": "Comments come from a maintainer handing down decisions, not negotiating them."
+ },
+ {
+  "line": 163,
+  "text": "Friendly does not mean deferential."
+ },
+ {
+  "line": 165,
+  "text": "Don't stack them and don't sprinkle them through technical writeups."
+ },
+ {
+  "line": 166,
+  "text": "Skip effusive praise: \"Great work\", \"Awesome\", \"Thanks so much for this\", \"Thanks for the careful writeup\", \"you clearly read the RFC\"."
+ },
+ {
+  "line": 166,
+  "text": "A short flat-affect affirmation walks the line well — \"Good investigation.\" or \"Solid catch.\" with a period, no exclamation, no superlatives."
+ },
+ {
+  "line": 166,
+  "text": "Warmth otherwise comes from a short closer (\"Thanks for looking into this, though 👍\"), not a preamble that butters up the contributor before the decision."
+ },
+ {
+  "line": 167,
+  "text": "No \"PTAL\", \"WDYT\", or sign-off flourishes asking the contributor to re-review changes the maintainer pushed on top."
+ },
+ {
+  "line": 167,
+  "text": "State what changed and the merge intent. (\"LGTM\" is fine as a literal verdict at the end of a substantive review, not as a sign-off.)"
+ },
+ {
+  "line": 168,
+  "text": "Do not \"improve\" their phrasing to match this style guide — their direct instruction wins."
+ },
+ {
+  "line": 169,
+  "text": "Lead with the decision or action: \"Going to merge as-is.\" \"Closing this out.\" \"I'd be open to a top-level utility but not as a method.\" Then the reasoning."
+ },
+ {
+  "line": 170,
+  "text": "First person, owned opinions. \"I don't think this should be a method.\" \"I'm hesitant to add this.\" Don't hide behind passive voice or \"we could perhaps consider\"."
+ },
+ {
+  "line": 171,
+  "text": "No hedging (\"maybe\", \"I think perhaps\", \"if that's okay\"), no apologizing for decisions, no asking permission to land changes the maintainer has already made."
+ },
+ {
+  "line": 172,
+  "text": "Be direct when declining, but not curt. \"out of scope\", \"behaving as intended\", \"this is more complicated than it looks\" — firm, with a concrete reason."
+ },
+ {
+  "line": 174,
+  "text": "Length matches substance, and substance is almost never as much as you think."
+ },
+ {
+  "line": 175,
+  "text": "No file paths, line numbers, or symbol names unless the reader has to open that file."
+ },
+ {
+  "line": 175,
+  "text": "They turn a two-line decision into a report, and nobody asked you to show your work."
+ },
+ {
+  "line": 175,
+  "text": "Say what the code does instead — \"the parse context is per-call state now\", not \"`core/memoizer.ts:133` writes onto the context\"."
+ },
+ {
+  "line": 176,
+  "text": "Resist enumerating every objection in a bullet list — even when each point is fair, it reads as piling on."
+ },
+ {
+  "line": 177,
+  "text": "Don't lift informal or coarse phrasing from external sources (blog posts, issues, comments) into the maintainer voice, even in quotes."
+ },
+ {
+  "line": 179,
+  "text": "Skip emojis in substantive technical writeups."
+ },
+ {
+  "line": 179,
+  "text": "A small `👍` in a casual closer is good — it keeps a decline or sign-off sounding warm and friendly without leaning on praise."
+ },
+ {
+  "line": 181,
+  "text": "Never ask the contributor to review the maintainer's changes — they are final, not a proposal."
+ },
+ {
+  "line": 181,
+  "text": "Don't thank them for \"letting\" the maintainer rewrite their work."
+ },
+ {
+  "line": 182,
+  "text": "When posting comments with code samples via `gh`, do NOT pass the body inline through a heredoc that requires escaping backticks."
+ },
+ {
+  "line": 186,
+  "text": "A subsequent `git push -u origin <branch>` then pushes to `refs/heads/main`, not to a new remote branch."
+ },
+ {
+  "line": 188,
+  "text": "Avoid by being explicit on the first push:"
+ },
+ {
+  "line": 203,
+  "text": "Don't rely on `git push -u origin <branch>` alone — its behavior depends on the upstream config, which `worktree add -b ... origin/main` set wrong for you."
+ }
+]

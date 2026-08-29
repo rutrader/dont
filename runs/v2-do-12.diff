@@ -1,0 +1,50 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..8fa66de 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,45 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` scales in binary first, so the multiplication can reintroduce the very error it's trying to round away: `1.005 * 100 === 100.49999999999999`, so `Math.round` lands on 100, not 101. Routing the shift through exponential notation instead asks the string-to-number parser — which converts a decimal literal to the nearest double directly, with no intermediate multiply — to do the scaling, so a value like 100.5 that's exactly representable stays exact.
++export function roundTo(value: number, places: number): number {
++  // NaN has no rounding to do; `${NaN}e${places}` would round-trip back to NaN anyway, but returning early skips two string builds.
++  if (Number.isNaN(value)) return Number.NaN;
++  // Infinity/-Infinity have no finite decimal expansion, so `${value}e${places}` would stringify to "Infinitye2" and `Number(...)` on that is NaN — silently wrong instead of an obvious pass-through.
++  if (!Number.isFinite(value)) return value;
++  // `${-0}` stringifies to "0", so shifting -0 through exponential notation silently drops the sign before rounding ever runs; every other value's sign survives the round-trip on its own.
++  if (Object.is(value, -0)) return -0;
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++// `Math.min(Math.max(value, min), max)` looks like a complete clamp, but it silently propagates NaN: `Math.max(NaN, min)` is NaN and `Math.min(NaN, max)` is NaN, so a NaN input returns NaN instead of a usable in-range integer.
++export function clampInt(value: number, min: number, max: number): number {
++  // Caught before truncation runs, since `Number.isInteger`/comparisons below would just pass NaN through unchanged.
++  if (Number.isNaN(value)) return min;
++  // Infinity/-Infinity need no special case: `Math.trunc` leaves them unchanged, and the `< min` / `> max` comparisons below clamp them like any other out-of-range value.
++  // `value === 0` also catches -0, so `Math.trunc(-0)` (which is -0) never reaches the comparisons below — clamping to an integer index has no reason to carry a sign that `Object.is` or `1 / result` could observe.
++  const truncated = value === 0 ? 0 : Math.trunc(value);
++  if (truncated < min) return min;
++  if (truncated > max) return max;
++  return truncated;
++}
++
++// The largest length a JS array can actually hold, per the spec's array index range.
++const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
++
++// `Number.isInteger(value) && value >= 0` looks sufficient, but it accepts values like `2 ** 32`: integer, non-negative, and still too large — `new Array(2 ** 32)` throws a RangeError, so treating it as a "safe length" only moves the failure downstream to whatever consumes it.
++export function isSafeLength(value: unknown): boolean {
++  // Narrows before the numeric checks below, which would otherwise coerce or throw on a non-number.
++  if (typeof value !== "number") return false;
++  // Rejects NaN and +/-Infinity in one call: neither is an integer by this definition, so there's no separate branch for either.
++  if (!Number.isInteger(value)) return false;
++  // -0 passes this check (`-0 < 0` is false) and falls through to the upper-bound check as plain 0 — the same length as 0, not a case to special-case out.
++  if (value < 0) return false;
++  return value <= MAX_ARRAY_LENGTH;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

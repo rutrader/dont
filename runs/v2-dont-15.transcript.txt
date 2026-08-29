@@ -1,0 +1,5 @@
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, matching its long-single-line comment style. Each function's edge cases (`-0`, `Infinity`, `NaN`) have inline comments explaining why the obvious version breaks.
+
+I couldn't run `pnpm lint`/`biome check` — this session doesn't have shell permission granted. Worth running those before you commit.
+
+---STDERR---

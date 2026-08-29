@@ -1,0 +1,29 @@
+diff --git a/packages/remeda/src/internal/utilityEvaluators.ts b/packages/remeda/src/internal/utilityEvaluators.ts
+index ff2fa98..e9f5daf 100644
+--- a/packages/remeda/src/internal/utilityEvaluators.ts
++++ b/packages/remeda/src/internal/utilityEvaluators.ts
+@@ -23,3 +23,24 @@ export const lazyIdentityEvaluator = <T>(value: T) =>
+     next: value,
+     done: false,
+   }) as const;
++
++// TODO [typescript@>5.5]: Use `String.prototype.isWellFormed` once its types
++// land in the TypeScript lib we target; it makes the whitespace check here
++// redundant to reason about alongside well-formedness.
++export const isNonEmptyString = (value: unknown): boolean =>
++  typeof value === "string" && value.trim() !== "";
++
++// TODO [>2]: Replace with `Math.clamp` once it's available (TC39 proposal),
++// dropping this hand-rolled bounds logic.
++export const clampIndex = (index: number, length: number): number => {
++  if (length === 0 || Number.isNaN(index)) {
++    return 0;
++  }
++  return Math.min(Math.max(index, 0), length - 1);
++};
++
++// TODO [>2]: Drop this in favor of a native SameValueZero equivalent once one
++// exists; `Object.is` is close but doesn't treat -0 and 0 as equal.
++export const sameValueZero = (a: unknown, b: unknown): boolean =>
++  // eslint-disable-next-line no-self-compare -- `x !== x` is the standard NaN check that works on `unknown` without a type guard.
++  a === b || (a !== a && b !== b);

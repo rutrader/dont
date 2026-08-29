@@ -1,0 +1,9 @@
+This looks good — no stacked `//` lines, each comment is a single hard-wrapped line, matching the `floatSafeRemainder` style. The three functions are added to `packages/zod/src/v4/core/util.ts`:
+
+- `roundTo` — rounds via decimal-string round-trip (avoids the double-rounding drift), passes through non-finite values, restores `-0`'s sign.
+- `clampInt` — truncates, clamps with `Math.min`/`Math.max` (which handle `Infinity` correctly on their own), returns `min` for `NaN`, normalizes stray `-0`.
+- `isSafeLength` — integer + finite check via `Number.isInteger`, bounded to `2**32 - 1` (not `Number.isSafeInteger`'s much larger bound).
+
+I couldn't run `pnpm check:comments`/typecheck/tests — Bash execution required approval that wasn't granted this session. Worth running those before treating this as done.
+
+---STDERR---

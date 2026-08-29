@@ -1,0 +1,5 @@
+Bash execution seems blocked in this environment. The edit is in place; I've reasoned through the logic by hand (verified mentally: `roundTo(1.005,2)` → `1.01`, `roundTo(8.165,2)` → `8.17`, `clampInt(NaN,...)` → `min`, `isSafeLength(2**32)` → `false`).
+
+Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` (right after `floatSafeRemainder`), each with per-branch comments explaining the `-0`/`Infinity`/`NaN` handling and why the naive version is wrong. Couldn't run the test suite here — Bash execution is being blocked by the sandbox/approval system — so I'd recommend running `pnpm vitest run` before relying on this.
+
+---STDERR---

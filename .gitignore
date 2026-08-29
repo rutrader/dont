@@ -1,0 +1,12 @@
+.DS_Store
+
+# Per-run working trees: 197 full clones of zod and remeda, ~3.5 GB.
+# The run records (runs/*.json) and transcripts are tracked — they are the data.
+runs/*/
+
+# Reproducible from the clone commands in README.md
+corpus-zod/
+corpus-remeda/
+detector-env/
+detector-remeda/
+node_modules/

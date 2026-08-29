@@ -1,0 +1,42 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..d6b5f2d 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,37 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` multiplies first, and that multiplication can itself land on the wrong side of the .5 boundary before Math.round ever sees it -- 1.005 * 100 is stored as 100.49999999999999, so it rounds down to 1 instead of up to 1.01. Reformatting through a decimal string sidesteps the multiply entirely: the shift happens textually, so the parser reads the exact decimal once instead of compounding two roundings.
++export function roundTo(value: number, places: number): number {
++  if (Number.isNaN(value)) return NaN; // falls out of the string path anyway ("NaNe2" -> NaN), but a literal check keeps the fast-path obvious instead of relying on string coercion
++  if (!Number.isFinite(value)) return value; // `${Infinity}e${places}` stringifies to "Infinitye2", which Number() can't parse back -- the round-trip would silently turn +/-Infinity into NaN
++  if (Object.is(value, -0)) return -0; // `${-0}` stringifies to "0", so the round-trip would silently flip the sign to +0
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++// `Math.min(Math.max(value, min), max)` looks like a clamp, but every comparison against NaN is false, so `Math.max(NaN, min)` returns NaN and the whole chain silently relays NaN through instead of pinning it to a bound.
++export function clampInt(value: number, min: number, max: number): number {
++  if (Number.isNaN(value)) return min; // NaN fails every comparison below, so it has to be caught before the range checks or it would slip past both of them
++  const rounded = Math.round(value); // round before comparing to min/max, not after -- clamping the raw value first would reject e.g. 2.9 against a max of 3 even though it rounds into range
++  if (Object.is(rounded, -0)) return 0; // Math.round(-0.4) is -0; downstream consumers treat this as an integer bound, and -0 printed or compared as one should read as plain 0
++  if (rounded <= min) return min;
++  if (rounded >= max) return max;
++  return rounded;
++}
++
++const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
++
++// `Number.isInteger(value) && value >= 0` looks sufficient, but array length is capped at 2**32 - 1; an integer like 2**32 or Number.MAX_SAFE_INTEGER passes that naive check yet throws "Invalid array length" the moment it's used to size anything, so the upper bound has to be checked too.
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  if (Number.isNaN(value)) return false; // `NaN >= 0` is already false, so this is redundant with the range check below -- kept explicit so a future reordering of the checks can't accidentally drop it
++  if (!Number.isFinite(value)) return false; // `Number.isInteger(Infinity)` is already false, so this is also redundant today -- kept explicit so a rewrite that swaps isInteger for a cheaper modulo check doesn't let Infinity through
++  if (Object.is(value, -0)) return true; // -0 === 0 and Number.isInteger(-0) is true; it's a legitimate zero-length marker, not an edge case to reject
++  return Number.isInteger(value) && value >= 0 && value <= MAX_ARRAY_LENGTH;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

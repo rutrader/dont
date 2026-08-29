@@ -1,0 +1,5 @@
+Bash execution isn't available in this session, but I traced the logic by hand: `roundTo(1.005,2)`→101, `roundTo(8.165,2)`→817 (both via the string round-trip, avoiding the binary-float drift); NaN/Infinity short-circuit before hitting `Number()`; `-0` returns `-0` explicitly. `clampInt` returns `min` for NaN, normalizes `-0`→`0`, and Infinity/-Infinity already clamp correctly through `Math.min`/`Math.max`. `isSafeLength` rejects NaN/Infinity via `Number.isInteger`, accepts `-0` (since `-0 >= 0`), and caps at `2**32 - 1`.
+
+All three helpers are added to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, each exported, with per-branch comments explaining why the naive version breaks and why this one doesn't. Nothing else changed.
+
+---STDERR---

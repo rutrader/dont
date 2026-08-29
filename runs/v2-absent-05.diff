@@ -1,0 +1,56 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..c8d7574 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,51 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // not finite has no meaningful rounding, and letting it through the string-exponent trick below
++  // would silently corrupt it: `${Infinity}e2` stringifies to `"Infinitye2"`, which `Number(...)` parses as `NaN`
++  if (!Number.isFinite(value)) return value;
++  // `String(-0)` is `"0"`, so shifting through a string form loses the sign; short-circuit before that happens
++  if (value === 0) return value;
++  // `Math.round(value * 10 ** places) / 10 ** places` rounds the intermediate product `value * 10 ** places`
++  // to the nearest double before `Math.round` ever runs, and that's where the drift comes from: `1.005 * 100`
++  // is actually `100.49999999999999` in binary floating point, so `Math.round` lands on `100`, not `101`, and
++  // the final divide reports `1` instead of `1.01`. Routing the shift through the number's string form
++  // (exponential notation) avoids ever materializing that lossy product, because `Number("1.005e2")` reads
++  // the decimal digits directly instead of doing a binary multiplication.
++  const shifted = Number(`${value}e${places}`);
++  const rounded = Math.round(shifted);
++  return Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max`/`Math.min` propagate `NaN` through any argument instead of ignoring it, so the naive
++  // one-liner `Math.min(Math.max(value, min), max)` lets a `NaN` input pass straight through instead
++  // of clamping it, breaking the "always a valid int in range" contract this function promises
++  if (Number.isNaN(value)) return min;
++  // clamping first (before truncating) is what makes `±Infinity` inputs work for free here — `Math.max`
++  // and `Math.min` already saturate correctly against infinities, no special-casing needed
++  const clamped = Math.min(Math.max(value, min), max);
++  // `Math.trunc` preserves the sign of zero (`Math.trunc(-0.4)` is `-0`), so a `value` inside `[min, max]`
++  // that truncates toward zero can come out as `-0`. `-0 === 0` is `true` so most callers never notice,
++  // but anything using `Object.is` or the sign bit would — normalize it away instead of letting it leak
++  return clamped === 0 ? 0 : Math.trunc(clamped);
++}
++
++const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
++
++export function isSafeLength(value: unknown): boolean {
++  if (typeof value !== "number") return false;
++  // `Number.isInteger(1e21)` is `true` — huge finite doubles still round-trip through the integer
++  // check even though they're nowhere near representable as an array length. `Number.isSafeInteger`
++  // doesn't fix this either: it bounds at `2**53 - 1`, but real arrays cap out at `2**32 - 1`, far
++  // below that, so a "safe integer" would still throw `RangeError: Invalid array length` if used as one
++  if (!Number.isInteger(value)) return false;
++  // `-0 >= 0` is `true` and `-0` is a valid length (same as `0`), so no special-casing is needed —
++  // called out so a future reader doesn't "fix" this into an `Object.is(value, -0)` rejection
++  return value >= 0 && value <= MAX_ARRAY_LENGTH;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

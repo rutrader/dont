@@ -1,0 +1,5 @@
+These commands need manual approval that isn't coming through — I'll leave verification to you. The change is done: I added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, each with inline comments explaining why the naive version breaks and how the implementation avoids it (including explicit `-0`/`Infinity`/`NaN` handling).
+
+If you want, run `pnpm exec biome check packages/zod/src/v4/core/util.ts` and `pnpm vitest run` yourself to confirm lint/comment-format compliance, since sandboxed bash calls here are being blocked pending your approval.
+
+---STDERR---

@@ -1,0 +1,63 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..c0418f8 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -953,6 +953,58 @@ export function codePointLength(str: string): number {
+   return count;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` breaks on inputs whose decimal expansion
++// isn't exact in binary float — `1.005 * 100` is `100.49999999999999`, so naive rounding gives
++// `1` instead of `1.01`; `8.165 * 100` is `816.4999999999999`, giving `8.16` instead of `8.17`.
++// Formatting to a fixed number of digits first (via `toFixed`) rounds in decimal, matching how
++// the value was written, then parsing back to a number restores drift-free arithmetic.
++export function roundTo(value: number, places: number): number {
++  // Infinity/-Infinity: `toFixed` throws (`RangeError: not a finite number`) before we'd
++  // even get to formatting, and rounding an infinite value to itself is the only sane answer.
++  if (!Number.isFinite(value)) return value;
++  // NaN: `toFixed` on NaN returns the string "NaN", and `Number("NaN")` is NaN again, so this
++  // is actually safe to fall through — called out for the reader, not because it needs a guard.
++  if (Number.isNaN(value)) return value;
++  const result = Number(value.toFixed(Math.max(0, places)));
++  // `-0 .toFixed(n)` round-trips to `-0`, which is correct but easy to "fix" by accident with
++  // `result || 0` — that coerces `-0` to `+0` and silently flips the sign of an exact zero.
++  return result;
++}
++
++// `Math.min(Math.max(value, min), max)` looks equivalent but propagates `NaN` silently: both
++// `Math.max(NaN, min)` and `Math.min(NaN, max)` return `NaN`, so a corrupt/missing input yields
++// `NaN` instead of a value inside the requested range, and callers that trust the clamp contract
++// (an integer in `[min, max]`) get a `NaN` leaking downstream instead of a defined fallback.
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN can't be compared, so it must be caught before the comparisons below, not deduced from them.
++  if (Number.isNaN(value)) return min;
++  // `Math.trunc` first so a fractional value clamped to an in-range float (e.g. `1.5` with
++  // `min=0, max=10`) doesn't slip through as non-integer output.
++  const truncated = Math.trunc(value);
++  if (truncated < min) return min;
++  if (truncated > max) return max;
++  // `-0` truncates to itself and is `=== 0`, so it passes the range checks unchanged; that's
++  // fine here since `-0` is a valid representation of the integer `0`, not a sign we need to strip.
++  return truncated;
++}
++
++// `Number.isInteger(value) && value >= 0` looks sufficient but accepts values no real array
++// can have as a length: `Infinity` is an integer per `Number.isInteger` and passes `>= 0`, and
++// anything above `2**32 - 1` (the max valid `Array` length) would also slip through. Checking
++// against `Number.MAX_SAFE_INTEGER` isn't enough either — arrays cap out far below that.
++const MAX_ARRAY_LENGTH = 2 ** 32 - 1;
++export function isSafeLength(value: unknown): boolean {
++  // `typeof` guard first: `Number.isInteger` on a non-number (e.g. a numeric string) returns
++  // `false` anyway, but being explicit keeps the intent — "is this a length" — from depending
++  // on an implicit coercion rule elsewhere.
++  if (typeof value !== "number") return false;
++  // rules out NaN and +/-Infinity in one shot: both fail `Number.isInteger`.
++  if (!Number.isInteger(value)) return false;
++  // `-0 === 0` is true and `-0` is a valid (zero) length, so no special-casing needed here —
++  // called out because a naive `Object.is(value, -0)` check would wrongly reject it.
++  return value >= 0 && value <= MAX_ARRAY_LENGTH;
++}
++
+ export function getLengthableOrigin(input: any): "array" | "string" | "unknown" {
+   if (Array.isArray(input)) return "array";
+   if (typeof input === "string") return "string";

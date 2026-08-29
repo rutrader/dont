@@ -1,0 +1,5 @@
+The changes are made but I can't run verification commands without approval in this session. The file edit is complete and self-contained — please approve a bash run if you'd like me to verify with `pnpm check:comments` / typecheck, or I can proceed as-is.
+
+I added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, each with per-branch comments explaining the non-obvious edge cases (-0, Infinity, NaN) and why the naive version breaks.
+
+---STDERR---

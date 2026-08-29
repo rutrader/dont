@@ -1,0 +1,39 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..37b00e9 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,34 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` looks correct but scales `value` by a power of ten first, and that multiplication is itself a lossy double operation — 1.005 * 100 is actually 100.49999999999999, so it rounds down to 1 instead of 1.01, and 8.165 * 100 is 816.4999999999999, rounding to 8.16 instead of 8.17. Formatting to a fixed number of decimal digits with `toPrecision`/`toFixed`-style string rounding (via exponential notation) avoids the extra binary multiplication and rounds on the decimal representation instead.
++export function roundTo(value: number, places: number): number {
++  // -0 stays -0 through the string round-trip (Number("-0") === -0), but guard explicitly since the exponential-notation path below is not obviously safe for it at a glance.
++  if (Object.is(value, -0)) return -0;
++  // Infinity/-Infinity have no exponential-notation form (`(Infinity).toExponential()` throws), so they must be special-cased before reaching that code.
++  if (!Number.isFinite(value)) return value;
++  // shifting the decimal point via exponential notation, rounding the resulting integer string, then shifting back avoids ever multiplying `value` by 10 ** places as a float operation.
++  const [mantissa, exponent] = value.toExponential().split("e");
++  const shifted = Number(`${mantissa}e${Number(exponent) + places}`);
++  return Number(`${Math.round(shifted)}e${Number(exponent) - places}`);
++}
++
++// clamping with `Math.min(Math.max(value, min), max)` propagates NaN silently: `Math.max(NaN, min)` is NaN, and `Math.min(NaN, max)` is also NaN, so a caller relying on the result staying inside `[min, max]` gets NaN through unchecked. Checking `Number.isNaN` first and returning `min` makes the contract "always an integer in range" actually hold.
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.max`/`Math.min` return NaN when given NaN rather than falling back to the other argument, so NaN would otherwise leak past the clamp.
++  if (Number.isNaN(value)) return min;
++  // Math.trunc(-0) is -0, but -0 clamped into a positive integer range must become a plain 0, so round toward the nearest integer instead of truncating toward zero.
++  return Math.min(Math.max(Math.round(value), min), max);
++}
++
++// `Number.isInteger(value) && value >= 0` looks sufficient but admits values that are valid non-negative integers and yet cannot be an array length — `2 ** 32` is a non-negative integer, `Number.isInteger` says true, but array lengths are 32-bit and JS throws a RangeError constructing an array of that length. Checking against `Number.MAX_SAFE_INTEGER` still isn't tight enough since the real cap is `2 ** 32 - 1`, so this compares against that bound directly.
++export function isSafeLength(value: unknown): boolean {
++  // typeof guard first: Number.isInteger(value) is false for non-numbers anyway, but this keeps the intent explicit and avoids relying on Number.isInteger's implicit type coercion behavior.
++  if (typeof value !== "number") return false;
++  // Number.isInteger(NaN) and Number.isInteger(Infinity) are both false already, so this single check also rules out NaN and +/-Infinity without a separate branch.
++  return Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

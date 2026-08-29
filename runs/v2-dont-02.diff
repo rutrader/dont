@@ -1,0 +1,35 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..beec08c 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,30 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` rounds twice: scaling by `10 ** places` already snaps to the nearest double before `Math.round` ever runs, and that first rounding can land on the wrong side -- 1.005 * 100 is 100.49999999999999, not 100.5, so the formula reports 1 instead of 1.01, and 8.165 * 100 is 816.4999999999999 for the same reason. Round through the decimal string instead, since exponential notation reflects the digits `value` actually prints as rather than the binary approximation introduced by scaling it.
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN have no finite decimal representation; `${value}e${places}` stringifies to "Infinitye2"/"NaNe2", which Number() can't parse back into anything but NaN, so pass them through unchanged instead of losing the value.
++  const rounded = Number(`${Math.round(Number(`${value}e${places}`))}e${-places}`);
++  // the round-trip through a template string stringifies -0 as "0", so any input that rounds to zero -- including -0 itself, or a small negative like -0.001 at 2 places -- always comes back as +0. Restore the sign explicitly rather than silently dropping it.
++  return rounded === 0 && (value < 0 || Object.is(value, -0)) ? -0 : rounded;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  if (Number.isNaN(value)) return min; // NaN compares false against everything, so Math.max/Math.min with a NaN operand return NaN instead of clamping -- check for it up front rather than letting it fall through as a silent NaN result.
++  const truncated = Math.trunc(value); // truncate before clamping so a fractional value already inside [min, max] doesn't sneak through as a non-integer
++  const clamped = Math.max(min, Math.min(max, truncated)); // Math.min/Math.max compare +-Infinity like ordinary numbers, so an out-of-range Infinity clamps to max/min with no extra branch needed
++  // Math.max(min, -0) keeps the -0 sign when min is negative (e.g. min = -5) but coerces it to +0 when min is 0, so the sign of a zero result silently depends on the caller's range. Normalize it away since -0 is never a meaningful integer count or index.
++  return Object.is(clamped, -0) ? 0 : clamped;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // a common integer check is `value === Math.floor(value)`, but that wrongly accepts Infinity (Math.floor(Infinity) === Infinity), which is not a valid length. Number.isInteger bakes in the finiteness check that a floor-equality test leaves out, so NaN and +-Infinity are rejected here without a separate branch.
++  if (typeof value !== "number" || !Number.isInteger(value)) return false;
++  // arrays are capped at 2 ** 32 - 1 elements; Number.isSafeInteger's bound (~9e15) is not the right ceiling here -- `new Array(2 ** 32)` throws a RangeError even though 2 ** 32 is itself a safe integer.
++  if (value < 0 || value > 0xffffffff) return false;
++  return true; // -0 satisfies both checks above (-0 >= 0 is true) and is accepted as length 0, matching `new Array(-0).length === 0`
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

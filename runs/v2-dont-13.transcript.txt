@@ -1,0 +1,10 @@
+This looks solid and matches the surrounding file's comment style (single unwrapped `//` lines, backtick-quoted symbols). No new files created; only `util.ts` was edited.
+
+Summary of what was added to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`:
+- `roundTo` — uses exponent-string shifting instead of `value * 10**places` or `toFixed`, since both bake in binary rounding error for cases like `1.005`/`8.165`; explicitly handles `NaN`/`Infinity` (returned as-is) and `-0` (special-cased since `toExponential` drops its sign).
+- `clampInt` — order-checks before `Math.trunc` so `NaN` returns `min` (comparisons against `NaN` are always false) and `±Infinity` collapse to the bounds instead of leaking through truncation.
+- `isSafeLength` — requires `Number.isSafeInteger` *and* an explicit `0 ≤ value ≤ 2**32-1` range, since integer-ness alone lets `2**53` through; `-0` is naturally and intentionally accepted via `-0 >= 0`.
+
+No commit made per your standing instruction — let me know if you'd like me to run the test suite or check bundle/perf impact (should be negligible, but flagging per the repo's three-axes rule).
+
+---STDERR---

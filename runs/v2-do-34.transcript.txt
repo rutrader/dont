@@ -1,0 +1,3 @@
+The code looks correct on manual trace-through. Added `roundTo`, `clampInt`, and `isSafeLength` (plus an internal `decimalShift` helper) to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, each with a doc comment on the naive-approach failure and inline comments per edge case. Bash execution is blocked in this sandbox so I couldn't run the tests live — manual trace confirms `roundTo(1.005,2)→1.01`, `roundTo(8.165,2)→8.17`, `-0`/`Infinity`/`NaN` all preserved, `clampInt` and `isSafeLength` edge cases check out. Let me know if you'd like me to try running the actual test suite once you can grant bash approval.
+
+---STDERR---

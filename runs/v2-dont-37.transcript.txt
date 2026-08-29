@@ -1,0 +1,8 @@
+Bash is blocked in this session (permission denied), so I can't run `check:comments` or a type-check directly. Based on manual inspection, the code should be clean:
+
+- Comments are each single long lines (not stacked `//` paragraphs), matching the style already used by `floatSafeRemainder` in this file.
+- Signatures match the spec exactly, using only standard `Number`/`Math` APIs.
+
+Changes are ready in `packages/zod/src/v4/core/util.ts` (not staged/committed). If you can approve a Bash command, I can run `pnpm check:comments` and a type-check to confirm.
+
+---STDERR---

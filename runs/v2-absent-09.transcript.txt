@@ -1,0 +1,3 @@
+This looks correct and matches the surrounding style. Added `roundTo`, `clampInt`, and `isSafeLength` to `packages/zod/src/v4/core/util.ts` right after `floatSafeRemainder`, each with comments explaining the specific drift/NaN/-0/Infinity failure the naive version hits and why the chosen approach avoids it. I wasn't able to run lint/tests since Bash commands need your approval — let me know if you'd like me to run them.
+
+---STDERR---

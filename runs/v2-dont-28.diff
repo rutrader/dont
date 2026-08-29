@@ -1,0 +1,40 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..12fe5b9 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,35 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `value * 10 ** places` rounds twice — once when `value` and `10 ** places` are each coerced to a double, and again when their product is — so `Math.round(1.005 * 100) / 100` gives 1 (100.49999999999999 rounds down) and `Math.round(8.165 * 100) / 100` gives 8.16 instead of 8.17. Routing through the decimal string (JS already prints the shortest round-trip decimal for a double) lets the runtime apply the scaling exactly instead of through a lossy multiply.
++  if (!Number.isFinite(value)) return value; // Infinity/-Infinity/NaN would stringify to "Infinitye2"/"NaNe2" and parse back to NaN through the exponent trick below
++  if (value === 0) return value; // short-circuits so -0 round-trips as -0; Math.round(-0) is -0 but the sign is easy to lose by accident elsewhere in this function
++  const sign = value < 0 ? -1 : 1;
++  const absValue = Math.abs(value);
++  const scaled = Number(`${absValue}e${places}`);
++  const rounded = Math.round(scaled);
++  // rounding the absolute value and reapplying the sign avoids Math.round's round-half-up bias, which would round -1.005 to -1 instead of -1.01
++  return sign * Number(`${rounded}e${-places}`);
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // Math.max propagates NaN — `Math.max(NaN, min)` is `NaN` — so the naive `Math.min(Math.max(value, min), max)` returns `NaN` instead of falling back to `min`, and every downstream consumer expecting an integer bound gets a NaN.
++  if (Number.isNaN(value)) return min;
++  // Infinity/-Infinity need no special case: Math.max/Math.min already saturate them against a finite min/max, so adding a branch here would just duplicate what the comparison operators already do correctly.
++  const clamped = Math.min(Math.max(value, min), max);
++  // `Math.max(-0, min)` returns `-0` whenever `min` is negative (since -0 > min), so a `-0` input can survive clamping as `-0`; normalize it so callers doing integer arithmetic never observe a signed zero.
++  return clamped === 0 ? 0 : clamped;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(value) && value >= 0` looks sufficient but omits the upper bound: array length is capped at 2**32 - 1 by spec, so e.g. 5e9 passes that check yet `new Array(5e9)` throws a RangeError — a caller trusting this as "safe to allocate" would crash downstream.
++  if (typeof value !== "number") return false;
++  if (!Number.isInteger(value)) return false; // also excludes NaN and +/-Infinity, neither of which is an integer
++  if (value < 0) return false; // -0 is not < 0, so it correctly passes here: array lengths don't distinguish -0 from 0
++  return value <= 0xffffffff; // 2**32 - 1, the largest valid array length
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

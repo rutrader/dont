@@ -1,0 +1,41 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..55c0054 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,36 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` scales first, and the scaling multiply is exactly where the drift comes from — 1.005 * 100 is 100.49999999999999 as a double, so rounding *that* rounds down before the division ever runs; toFixed instead asks the engine's decimal-correct string conversion to round, so we parse that string back with no intermediate scaled value to drift.
++export function roundTo(value: number, places: number): number {
++  // toFixed's string round-trip collapses -0 to "0" and loses the sign, so -0 must short-circuit before it ever reaches toFixed.
++  if (Object.is(value, -0)) return -0;
++  // toFixed throws a RangeError above 1e21, and Infinity/NaN have no finite decimal string to round to; both must bypass toFixed entirely.
++  if (!Number.isFinite(value)) return value;
++  return Number.parseFloat(value.toFixed(places));
++}
++
++// `Math.min(Math.max(value, min), max)` silently returns NaN when value is NaN, because every comparison against NaN is false — Math.max(NaN, min) is NaN and Math.min(NaN, max) stays NaN, so a NaN input passes straight through instead of being clamped into range.
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN fails every ordering comparison below, so without this explicit check it would never hit either clamp branch and return NaN unchanged.
++  if (Number.isNaN(value)) return min;
++  // truncate before comparing against min/max, not after: clamping the fractional value first and truncating the result can push a value that was legitimately in range back out of it (clamping 2.9 to [0, 3] then truncating would wrongly yield 2).
++  const truncated = Math.trunc(value);
++  if (truncated < min) return min;
++  if (truncated > max) return max;
++  return truncated;
++}
++
++// `Number.isInteger(value) && value >= 0` accepts values no real array can have as a length — it says nothing about the engine's 32-bit length ceiling, so 2 ** 32 passes this check yet throws a RangeError the moment it's assigned as an array's length.
++export function isSafeLength(value: unknown): boolean {
++  // rules out non-numbers, NaN, ±Infinity, and non-integers like 1.5 in one call — Number.isInteger already returns false for all of them.
++  if (typeof value !== "number" || !Number.isInteger(value)) return false;
++  // -0 is a valid length (equivalent to 0), so it deliberately falls through this check rather than being rejected — `value < 0` is false for -0.
++  if (value < 0) return false;
++  // array lengths are 32-bit unsigned integers; 2 ** 32 - 1 is the largest legal one, so anything above it must be rejected explicitly.
++  return value <= 2 ** 32 - 1;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

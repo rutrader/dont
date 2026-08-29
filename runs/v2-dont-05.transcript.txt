@@ -1,0 +1,9 @@
+This looks correct and complete. Added three exported helpers in `packages/zod/src/v4/core/util.ts` after `floatSafeRemainder`:
+
+- `roundTo` — decimal-string shift instead of multiply/divide, avoiding binary drift (1.005, 8.165), with explicit NaN/Infinity/-0 handling
+- `clampInt` — explicit NaN→min short-circuit, and -0 normalization after clamping
+- `isSafeLength` — integer + non-negative + capped at `2**32 - 1` (not `MAX_SAFE_INTEGER`)
+
+Each has an inline comment (single line, per this repo's comment-stacking rule) explaining the naive bug it avoids. I wasn't able to run `pnpm check:comments` or `tsc` — bash approvals were being rejected in this session — so you may want to run those yourself to confirm.
+
+---STDERR---

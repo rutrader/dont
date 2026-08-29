@@ -1,0 +1,3 @@
+This matches the surrounding style (like `floatSafeRemainder` above it) and the code looks correct on review. Done — `roundTo`, `clampInt`, and `isSafeLength` are added and exported in `packages/zod/src/v4/core/util.ts:297-322`, each with comments explaining the naive-implementation failure and the edge-case handling. No files staged/committed per your standing instruction.
+
+---STDERR---
