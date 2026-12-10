@@ -1,0 +1,23 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`, but I haven't run any of them. My attempts to run a quick check and a typecheck (`tsc --noEmit`) were blocked for approval. I also haven't taken the bundle, memory or runtime numbers that CLAUDE.md asks for on `packages/zod/src` changes.
+
+Each function has comments on why the obvious version fails and on every edge-case branch.
+
+- **`roundTo`**:
+  - **Why not multiply:** `Math.round(value * 10 ** places) / 10 ** places` breaks because the multiply rounds in binary. `1.005 * 100` is `100.49999999999999`.
+  - **How it works instead:** it shifts the decimal point in the number's string form, which handles `1.005` and `8.165` correctly. It splits off any `e` exponent first, so `1e-7` and `1e+21` don't turn into NaN.
+  - **Ties and zero:** it rounds on the absolute value so ties go away from zero on both sides, and it returns `+0` instead of `-0`.
+  - **Edge inputs:** NaN and ±Infinity are returned unchanged. If a huge `places` overflows to Infinity, it returns the input.
+- **`clampInt`**:
+  - **Why not min/max:** plain `Math.min(Math.max(...))` returns NaN for NaN input and can return fractions.
+  - **Bounds:** it rounds the bounds inward to integers.
+  - **Edge inputs:** NaN returns `min`, and ±Infinity lands on a bound.
+  - **Rounding:** it truncates rather than floors, and normalizes `-0` to `0`.
+- **`isSafeLength`**:
+  - **Why not the naive check:** `Number.isInteger(v) && v >= 0` accepts `2 ** 32`, which throws as an array length.
+  - **What it checks:** it requires a number and caps at `2 ** 32 - 1`.
+  - **Edge inputs:** `-0` passes on purpose, since `new Array(-0)` is valid. NaN and ±Infinity fail.
+
+I added behavior you didn't ask for. `roundTo` throws a `RangeError` if `places` isn't a non-negative integer. `clampInt` throws a `RangeError` if a bound is non-finite or the range contains no integer. If you'd rather they not throw, those branches are easy to change.
+
+Please approve a `pnpm exec tsc --noEmit -p packages/zod` run, or run it yourself, and I'll fix anything it flags.
+---STDERR---

@@ -1,0 +1,75 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..30baff8 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,70 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` is wrong because the multiply rounds to a double first: 1.005 * 100 is 100.49999999999999 (not 100.5) so it rounds down to 1 instead of 1.01, and 8.165 * 100 is 816.4999999999999 so it yields 8.16 instead of 8.17. Shifting the decimal point through the string exponent form ("1.005e2") parses straight to the exact double 100.5 with no intermediate multiply, so the half-way case is seen as a half-way case
++
++  // `NaN` and `±Infinity` have no decimal digits to shift, and `"Infinitye2"` would parse to `NaN`, silently turning Infinity into NaN; they pass through unchanged
++  if (!Number.isFinite(value)) return value;
++
++  // `-0` is caught here by `===` (which treats -0 and 0 as equal) so it normalizes to +0 instead of leaking a negative zero out of the string round trip
++  if (value === 0) return 0;
++
++  // negative, fractional or `NaN` places would build a nonsense exponent like "1.005e-1.5" or "1.005eNaN"; `NaN > 0` is false so it falls to 0 too
++  const p = places > 0 ? Math.floor(places) : 0;
++
++  // round the magnitude and reapply the sign after: `Math.round` sends half-way cases toward +Infinity, so Math.round(-1.5) is -1 while Math.round(1.5) is 2, which would make -1.005 and 1.005 round asymmetrically
++  const abs = Math.abs(value);
++
++  // `toString()` switches to exponent form for tiny and huge magnitudes (1e-7, 1e+21), and appending "e2" to that gives "1e-7e2" which is `NaN`; splitting off the existing exponent and adding to it keeps those inputs valid
++  const [mantissa, exponent = "0"] = abs.toString().split("e");
++  const shifted = Math.round(Number(`${mantissa}e${Number(exponent) + p}`));
++
++  // a value near Number.MAX_VALUE overflows to Infinity when shifted left; it has no fractional digits to round anyway so it is returned as-is
++  if (!Number.isFinite(shifted)) return value;
++
++  // shift back through the exponent form for the same reason as above, rather than dividing by 10 ** p which reintroduces binary rounding error (e.g. 817 / 100 is exact here but 1005 / 1000 style quotients are not guaranteed to be)
++  const [shiftedMantissa, shiftedExponent = "0"] = shifted.toString().split("e");
++  const result = Number(`${shiftedMantissa}e${Number(shiftedExponent) - p}`);
++
++  // a small negative input rounding to zero would become -0 via the sign flip, so zero is returned as +0 explicitly
++  if (result === 0) return 0;
++  return value < 0 ? -result : result;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max)` alone is wrong in three ways: it returns `NaN` for `NaN` input because both `Math.max` and `Math.min` propagate `NaN`, it returns fractional values like 2.7 despite the integer contract, and it can return -0. `Math.trunc` alone is wrong too: it returns `Infinity` unchanged, which escapes the range, so clamping has to happen before truncating
++
++  // non-integer bounds would let a truncated value land outside them (min 0.5 would admit 0), so the range is narrowed inward to the integers it actually contains
++  const lo = Math.ceil(min);
++  const hi = Math.floor(max);
++
++  // `NaN` fails every comparison so it cannot be clamped; the spec'd answer is the lower bound. The `+ 0` normalizes -0 (`-0 + 0` is `+0`) in case `lo` is -0, e.g. from `Math.ceil(-0.5)`
++  if (value !== value) return lo + 0;
++
++  // ±Infinity clamp to the bounds here for free, which is why this runs before `Math.trunc`. If `min > max` the `Math.min` applies last so `max` wins
++  const clamped = Math.min(Math.max(value, lo), hi);
++
++  // truncation moves toward zero, so a value between two integer bounds stays between them. `+ 0` turns the -0 that `Math.trunc(-0.5)` produces into +0 so callers never see a negative zero (Object.is and `1 / x` can tell them apart)
++  return Math.trunc(clamped) + 0;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(value) && value >= 0` is wrong because it accepts 2 ** 32 and 2 ** 53: integers, non-negative, but `new Array(2 ** 32)` throws a RangeError and `arr.length = 2 ** 32` does too. The ceiling for an array length is 2 ** 32 - 1, not Number.MAX_SAFE_INTEGER
++
++  // the typeof check is explicit because `Number.isInteger` is the only coercion-free test here: the global `isFinite("5")` and `"5" >= 0` would both accept the string "5"
++  if (typeof value !== "number") return false;
++
++  // `NaN` and ±Infinity are not integers; stated up front so the intent survives a refactor to a range-only comparison, where `NaN` fails every comparison but `Infinity` would need the upper bound to reject it
++  if (value !== value || value === Infinity || value === -Infinity) return false;
++
++  // fractional values are not valid lengths (`new Array(1.5)` throws)
++  if (!Number.isInteger(value)) return false;
++
++  // `-0` passes `>= 0` and is a legal length (`new Array(-0)` is an empty array and `arr.length = -0` sets 0), so it is deliberately accepted rather than rejected via `Object.is(value, -0)`; negatives are rejected by the lower bound
++  return value >= 0 && value <= 4294967295;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

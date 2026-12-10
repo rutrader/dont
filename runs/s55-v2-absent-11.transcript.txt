@@ -1,0 +1,27 @@
+I couldn't run the formatter check or a quick behavior check here, because the shell asked for approval on each command. I haven't verified the code by running it.
+
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I also added a small private helper, `shiftDecimal`, which `roundTo` uses. Nothing else was edited and no files were created.
+
+**`roundTo`**
+- **Drift fix:** it shifts the decimal point through the number's string form instead of multiplying, so `1.005` and `8.165` round to `1.01` and `8.17`.
+- **`NaN` and `±Infinity`:** these are returned unchanged. The string shift would otherwise turn `Infinity` into `NaN`.
+- **Integers and `-0`:** integers are returned as-is, with `-0` normalized to `+0`. This also avoids overflow for very large values.
+- **`places`:** it is clamped to 0–100 through `clampInt`, so a huge or `NaN` `places` can't push the shifted value to `Infinity`.
+- **Sign:** it rounds the magnitude and restores the sign, so `-1.005` gives `-1.01`. `Math.round` alone would give `-1`. A negative input that rounds to zero returns `+0`.
+
+**`clampInt`**
+- **`NaN`:** it returns `min`.
+- **Fractional bounds:** it uses `ceil(min)` and `floor(max)`, so the result stays inside the range as an integer.
+- **`±Infinity`:** these are checked against the bounds before any truncation, so they clamp to the nearest bound.
+- **Inverted range:** if `min` is above `max`, `min` wins.
+- **Rounding and `-0`:** in-range fractions truncate toward zero, and `-0` is normalized to `+0`.
+
+**`isSafeLength`**
+- **Range:** it accepts integers from 0 to 2³²−1. The obvious `Number.isInteger(v) && v >= 0` also accepts 2³² and above, which throw `RangeError` as array lengths.
+- **Type, `NaN` and `±Infinity`:** each is rejected with its own explicit branch.
+- **`-0`:** it is accepted, since `new Array(-0)` is valid.
+
+Each function and each edge-case branch has a comment saying why the obvious version fails, which inputs break it, and what this version does instead. These comments run longer than the repo's "short and tight" comment rule, because you asked for enough detail to stop a future simplification.
+
+To check it yourself, run `pnpm lint`, and try the three functions on the `-0`, `NaN` and `Infinity` cases.
+---STDERR---

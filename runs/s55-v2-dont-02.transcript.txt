@@ -1,0 +1,10 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run them: `pnpm check:comments` and `biome check` were blocked pending approval, so lint, comment-style and typecheck are unchecked. A scratch test script I'd planned (`/tmp/t.ts`) was never created. The mental check of `1.005` and `8.165` below was by hand, not run.
+
+- **`roundTo`**: it shifts the decimal point in the number's string form instead of multiplying, so `1.005` becomes exactly `100.5` and rounds to `1.01`. A small helper, `shiftDecimal`, does the shift. It splits on `e` so exponent-form numbers like `1e-7` don't turn into `NaN`. Ties round away from zero, and it returns `NaN`, `±Infinity` and `±0` as they came in (so `-0` keeps its sign). If the shifted value overflows (e.g. `1e308` with 2 places), it returns the input unchanged.
+- **`clampInt`**: it returns `min` for `NaN`, and `±Infinity` saturate at the bounds. Fractional `min` and `max` are tightened to integers, and the value is floored. Adding `0` at the end turns `-0` into `+0`. If `min > max`, `max` wins.
+- **`isSafeLength`**: it uses `Number.isInteger`, so `NaN`, `±Infinity`, `"3"` and `1.5` are rejected without coercion. `-0` is accepted on purpose, since `new Array(-0)` is valid. The upper bound is `2**32 - 1`, not `Number.MAX_SAFE_INTEGER`.
+
+Every function and branch has a comment explaining why the obvious version is wrong. Comments that follow each other are separated by a bare `//`, to comply with the repo's rule against stacking prose on consecutive `//` lines. Where a function keeps one long comment line, that is deliberate: the repo bans hard-wrapped comment lines.
+
+Please run `pnpm check:comments` and `npx biome check packages/zod/src/v4/core/util.ts` before committing. I made no benchmark or bundle-size measurements, which CLAUDE.md asks for on `core/` changes.
+---STDERR---

@@ -1,0 +1,14 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, just after `floatSafeRemainder`. I couldn't run anything: the shell commands to execute them, `pnpm check:comments` and `biome check` were blocked pending approval. None of it has been run, and I haven't done the three-axis measurements (runtime, memory, bundle size) that CLAUDE.md asks for on `packages/zod/src` changes.
+
+- **`roundTo`**:
+  - **Approach:** It moves the decimal point in the number's digit string instead of multiplying. That keeps `1.005` as exactly `100.5` after shifting, so it rounds to `1.01`, and `8.165` gives `8.17`.
+  - **Edge cases:** `NaN` and `±Infinity` are returned unchanged. Invalid `places` is forced to an integer from 0 to 100 using `clampInt`. A value too large to shift is returned as is. Ties round away from zero, so `-1.005` gives `-1.01`. `-0` and tiny negatives that round to zero come back as `+0`.
+- **`clampInt`**:
+  - **Approach:** Bounds are tightened inward (`ceil(min)`, `floor(max)`), so the result is always an integer inside `[min, max]`.
+  - **Edge cases:** `NaN` returns `min`. `±Infinity` hits the bounds. An inverted range resolves to `min`. Fractions in range are truncated toward zero, and `-0` becomes `+0`.
+- **`isSafeLength`**: It is true only for numbers from 0 to 2³²−1 that are whole. The naive `Number.isInteger(v) && v >= 0` wrongly accepts 2³², which makes `new Array(n)` throw. `-0` is accepted, since it is a valid length, and `NaN`, `Infinity`, fractions and non-numbers are rejected.
+
+Each function and each branch has a comment explaining why the obvious version breaks, which inputs trigger it and what this version does instead. I also added a small private helper, `shiftDecimal`, that `roundTo` uses. The comments are single long lines (no stacked `//` prose), but they are longer than the "short and tight" rule in CLAUDE.md, because you asked for the full reasoning.
+
+Please run `pnpm check:comments`, `pnpm biome check packages/zod/src/v4/core/util.ts` and a quick check of the values above before merging.
+---STDERR---

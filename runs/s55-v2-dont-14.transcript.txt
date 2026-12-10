@@ -1,0 +1,18 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I couldn't run any of it because the sandbox blocked my test script, so none of it is tested. I did check the comments' claims about JS semantics by reading them back.
+
+- **`roundTo`**
+  - **Why not the naive version:** `value * 10 ** places` multiplies in binary. `1.005` is stored as 1.00499999999999989…, so it rounds to 1.00 instead of 1.01, and `8.165` gives 8.16 instead of 8.17.
+  - **What I did instead:** it shifts the decimal exponent of the number's string form, so `1.005e2` is exactly 100.5.
+  - **Details:** the shift uses `toExponential()`, because plain `String(n) + "e2"` produces NaN for values like `1e-7`. It rounds the magnitude and reapplies the sign, since `Math.round(-100.5)` is -100. It never returns -0.
+  - **Edge cases:** NaN and ±Infinity pass through unchanged. `places` is floored and capped at 400, and NaN or a negative `places` counts as 0. If the scaled value overflows, the input is returned as-is.
+- **`clampInt`**
+  - **Why not the naive version:** `Math.min(Math.max(...))` returns NaN for NaN input and leaves fractions alone.
+  - **What I did instead:** it tightens `min` and `max` to the integers inside them. It clamps first, then truncates, so ±Infinity land on the bounds. Bitwise `| 0` would turn Infinity into 0.
+  - **Edge cases:** NaN returns `min`, and `+ 0` removes -0. An empty range (for example `min` 9, `max` 1) returns `min`, which is a choice I made, because the naive form would return `max`.
+- **`isSafeLength`**
+  - **Why not the naive version:** a coercing check like `value >= 0 && value % 1 === 0` accepts `"3"`, `[]`, `null` and `""`. `Number.isInteger` or `Number.isSafeInteger` alone accepts values above 2³²−1, which aren't valid array lengths.
+  - **What I did instead:** it checks `typeof` first, then rejects non-finite values, negatives, anything above 4294967295, and non-integers.
+  - **Edge cases:** -0 is accepted, since `new Array(-0)` is valid. I made that call.
+
+There's also a small private helper, `shiftDecimal`, that `roundTo` uses. It isn't exported, so the module still adds only the three exports. I didn't weigh the change on the three axes (runtime, memory, bundle size) from the project's guidelines, and I didn't add tests.
+---STDERR---

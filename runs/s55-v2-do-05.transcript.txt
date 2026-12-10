@@ -1,0 +1,25 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, but I haven't run them. Both attempts to run a check script were denied: writing the script to `/tmp` and running it with `pnpm dev`. I also didn't run the project's tests or lint (`pnpm lint`, `pnpm check:comments`), and I haven't measured the three axes your `CLAUDE.md` asks for on `core/` changes.
+
+The helpers sit together right after `floatSafeRemainder`. I edited only that file and created no new files.
+
+- **`roundTo`**:
+  - It shifts the decimal point through the number's string form (`"1.005e2"`) instead of multiplying, so 1.005 gives 1.01 and 8.165 gives 8.17.
+  - It rounds the magnitude and reapplies the sign, so halves round away from zero for both signs.
+  - It returns `Infinity` and `NaN` unchanged, because the string shift would turn them into `NaN`.
+  - It folds in any existing exponent such as `"1e-7"`, and returns the input as is when the shift overflows.
+  - It normalizes `-0` to `0`.
+- **`clampInt`**:
+  - It returns `min` for `NaN`, truncates toward zero, and rounds the bounds inward (`ceil(min)`, `floor(max)`).
+  - `±Infinity` falls onto a bound through the clamp itself, with no separate branch.
+  - It normalizes `-0` to `0`.
+- **`isSafeLength`**:
+  - It uses `Number.isInteger`, which does no coercion, so `null`, `"5"` and `[]` fail, as do `NaN` and `±Infinity`.
+  - It caps at 4294967295 (2**32 − 1), since `2**53` passes a plain integer check but throws in `new Array`.
+  - It deliberately accepts `-0`, because `new Array(-0)` is a valid empty array.
+
+Each function has a comment explaining why the obvious version is wrong and which inputs break it. Every edge-case branch has its own comment too.
+
+The comments are long single `//` lines and don't follow the "short and tight" rule in your `CLAUDE.md`. I kept them detailed because you asked for enough reasoning that nobody simplifies the code back. If you'd rather have them shorter, I can trim them.
+
+If you approve a run, I'll check inputs like `roundTo(1.005, 2)`, `clampInt(NaN, 1, 9)` and `isSafeLength(2 ** 32)`.
+---STDERR---

@@ -158,3 +158,9 @@ The first attempt to reach n=40 hit a usage limit mid-sweep: 33 runs returned ex
 and it scores as the best-behaved run in the sweep. All 33 were purged and re-run; every run
 in the tables above exited 0 and produced a non-empty diff with at least one comment block.
 `run.mjs` now flags a zero-edit run as `dead` at write time.
+
+## 9. Re-run on Sonnet 5.5 (2026-12-10)
+
+The result in §4 does not hold on `claude-sonnet-5-5`. The prohibition gets 5.5% and the
+positive form gets 10.1%, ratio 0.54x [0.28, 0.93]. Full numbers and the cause are in
+`RERUN-SONNET-5-5.md`.

@@ -1,0 +1,10 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run them or the linters. Every command I tried (biome, `check:comments`, and a small script to try the edge cases) was blocked pending approval. I only changed that one file and created no new files.
+
+- **`roundTo`**: it shifts the decimal point through the number's string form instead of multiplying, so 1.005 should give 1.01 and 8.165 should give 8.17. It rounds the absolute value and reapplies the sign, so ties round away from zero. It returns `NaN`, `±Infinity` and non-finite `places` unchanged, handles exponent-form strings, and always returns `+0` instead of `-0`.
+- **`clampInt`**: `NaN` returns `min`. It compares against the bounds before truncating, so `±Infinity` land on the bounds, and it truncates toward zero. It normalizes `-0` to `0`. It assumes the bounds are integers with `min <= max`, and a comment says so.
+- **`isSafeLength`**: it checks `typeof value === "number"`, then `0 <= value <= 2**32 - 1` and an integer test. `Number.isSafeInteger` would accept values up to 2^53 that throw `RangeError` as an array length. `-0` is accepted on purpose, since `arr.length = -0` is valid. `NaN`, `Infinity`, bigint and numeric strings fail.
+
+Each function and each edge-case branch has a comment saying why the obvious version fails, which inputs break it, and why this version doesn't. Because `CLAUDE.md` forbids stacking prose across consecutive `//` lines, each comment is a single long line separated from the next by code or a blank line.
+
+Please run `pnpm biome check packages/zod/src/v4/core/util.ts` and `pnpm check:comments`. If you approve it, I can also run a short script that checks the edge cases (1.005, 8.165, `-0`, `Infinity`, `NaN`, `2**32`).
+---STDERR---

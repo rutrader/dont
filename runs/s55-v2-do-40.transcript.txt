@@ -1,0 +1,23 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I couldn't run them. The scratch script I'd have used needed write and run permissions that weren't granted, so none of it is tested or type-checked.
+
+I also added one private helper, `shiftDecimal`, which moves the decimal point through the number's string form. `roundTo` uses it. It wasn't in your list, but `roundTo` can't be written without it.
+
+- **`roundTo`:** it shifts the decimal point through the string form instead of multiplying, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - Ties round away from zero on both signs, so `-1.005` gives `-1.01`.
+  - `NaN`, `±Infinity` and a non-finite `places` come back unchanged.
+  - A result of `-0` becomes `+0`.
+- **`clampInt`:** `NaN` returns `min`, and `±Infinity` clamps to the nearest bound. Fractions truncate toward zero, and the bounds are tightened inward to integers. `-0` becomes `+0`, and `Math.trunc` is used rather than `| 0`, which wraps at 32 bits.
+- **`isSafeLength`:**
+  - It requires `typeof value === "number"`, so nothing is coerced.
+  - It rejects `NaN`, `Infinity` and anything above `2**32 - 1`.
+  - It accepts `-0`, since it is a valid length.
+
+Each function and each edge-case branch has a comment saying why the obvious version fails and which inputs break it. They're single long lowercase lines to match the file. They run longer than the "short and tight" guideline in CLAUDE.md because you asked for the reasoning to be recorded. I didn't touch any other file.
+
+I decided a few behaviors you didn't specify:
+- **`roundTo` with a fractional `places`:** it truncates toward zero.
+- **`clampInt` with an infinite bound:** it can return `Infinity`.
+- **`clampInt` with an empty range** (`min` above `max` after tightening): it returns `min`, tightened to an integer.
+
+To check it, run `npx tsx` on a short script that calls each function with the edge inputs above.
+---STDERR---

@@ -1,0 +1,27 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I couldn't run any of it: the sandbox blocked my scratch script, so nothing has been executed, type-checked or linted. I also added no tests, which the repo rules require for new features. You said to edit only `util.ts` and create no files, so I left them out.
+
+I also added a small private helper, `shiftDecimal`, that `roundTo` uses. Every branch has a comment saying why the obvious version fails and which inputs break it. I wrote those comments as long single `//` lines, as the repo requires, but they are longer than the "short and tight" rule asks for, because you asked for enough detail to stop a future simplification.
+
+- **`roundTo`**
+  - It moves the decimal point through the number's text (`"1.005e2"`) rather than multiplying, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - `NaN` and `±Infinity` are returned unchanged.
+  - Values with an exponent in their text (like `1e-7`) are split first, so they don't turn into `NaN`.
+  - It rounds the absolute value and restores the sign, so ties round away from zero in both directions.
+  - If a huge `places` overflows to `Infinity`, it returns the input.
+  - A result of zero is always `+0`.
+- **`clampInt`**
+  - `NaN` returns `min`, and `±Infinity` clamps to the bounds.
+  - It truncates the value toward zero.
+  - Fractional bounds are tightened inward, so the result always stays inside `[min, max]`.
+  - If `min > max`, `max` wins.
+  - `-0` is normalised to `+0`.
+- **`isSafeLength`**
+  - It uses `Number.isInteger`, which rejects non-numbers, `NaN` and `±Infinity` without coercing strings.
+  - It accepts `-0` on purpose.
+  - The upper bound is `2**32 - 1`, not `Number.MAX_SAFE_INTEGER`, because `new Array(n)` throws a `RangeError` above that.
+
+Three behaviours were my own calls, since the spec didn't settle them:
+- `roundTo` treats negative or `NaN` `places` as `0`.
+- `roundTo` returns `+0` for `-0`.
+- `clampInt` truncates toward zero rather than rounding.
+---STDERR---

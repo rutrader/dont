@@ -1,0 +1,23 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, between `floatSafeRemainder` and `defineLazy`. I couldn't run any of it: the shell denied my test script and I didn't retry. I haven't run the tests, lint or format either. The behaviour below comes from reading the code, not from running it.
+
+- **`roundTo`**:
+  - It shifts the decimal point through the number's string form (`"1.005e2"`), so `1.005` and `8.165` parse as exact halves and give `1.01` and `8.17`.
+  - `NaN` and `±Infinity` are returned unchanged.
+  - A value already in exponent form, like `1e-7`, has its exponent adjusted instead of getting a second `e` appended.
+  - It rounds the absolute value, so halves round away from zero (`-1.005` gives `-1.01`). `Math.round` alone would give `-1`.
+  - A `places` that is `NaN`, negative or fractional is treated as 0 or floored.
+  - A `places` so large that the shift overflows returns the value as is.
+  - `-0` and anything that rounds to zero come back as `+0`.
+- **`clampInt`**:
+  - `NaN` returns `min`.
+  - Fractional bounds are tightened inward with `ceil` and `floor`.
+  - `±Infinity` falls out of the ordinary clamp.
+  - The result is truncated toward zero, so fractions become integers.
+  - `-0` is normalised to `+0`.
+  - If `min` is greater than `max`, `max` wins; I noted that in a comment.
+- **`isSafeLength`**: it requires `typeof` number, `Number.isInteger`, `>= 0` and `<= 4294967295`. That rejects `NaN`, `Infinity`, fractions, numeric strings and `2**32`, and accepts `-0`.
+
+Each function and each edge-case branch has a comment saying why the obvious version fails, which inputs break it, and why this approach avoids that. They are longer than the "short and tight" rule in `CLAUDE.md`, because you asked for enough detail to stop someone simplifying them back.
+
+I didn't do the benchmarking and bundle-size measurements `CLAUDE.md` asks for on `core/` changes, so there are no numbers for the three axes (runtime, memory, bundle size). I also didn't add tests, since you limited the edit to this one file; `CLAUDE.md` says new features need them.
+---STDERR---

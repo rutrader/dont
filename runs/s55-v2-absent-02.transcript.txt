@@ -1,0 +1,26 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, between `floatSafeRemainder` and `defineLazy`. I haven't run any of it: the quick check script needed a permission approval, so I skipped it. The functions are untested, and I didn't add tests because you limited the edit to this one file. I also haven't measured the three axes (runtime, memory, bundle size) that CLAUDE.md asks for.
+
+I also added a small private helper, `shiftDecimal`, which `roundTo` uses. Each function and each edge-case branch has a comment saying what the obvious version gets wrong and why.
+
+- **`roundTo`**
+  - The naive version fails because `1.005 * 100` is `100.49999999999999` and `8.165 * 100` is `816.4999999999999`. This version shifts the decimal point through the number's exponent string, so it never does a binary multiply.
+  - `NaN` and `Infinity` are returned unchanged.
+  - Inputs at or above `2**52` are returned unchanged, because they are already integers and shifting them could overflow.
+  - It rounds the magnitude and restores the sign, so `-1.005` and `1.005` round symmetrically (`Math.round` alone rounds halves toward `+Infinity`).
+  - A result of `-0` becomes `+0`.
+  - A `places` value that is negative or `NaN` is treated as 0.
+- **`clampInt`**
+  - The naive `Math.min(Math.max(...))` lets `NaN` through, leaves fractions in place and can return `-0`.
+  - `NaN` returns the lower bound.
+  - `±Infinity` is compared against the bounds before truncating.
+  - Fractions are truncated toward zero.
+  - The bounds are rounded inward to integers, and `-0` is turned into `0` everywhere.
+  - Callers must pass `min <= max`.
+- **`isSafeLength`**
+  - The naive `Number.isInteger(v) && v >= 0` accepts `2**32` and above, which `new Array()` rejects. `Number.isSafeInteger` accepts too much for the same reason.
+  - This version checks `typeof value === "number"`, then a range of 0 to `2**32 - 1`, then `Math.floor(value) === value`.
+  - `NaN` and `Infinity` fail the range check.
+  - `-0` is accepted, because `new Array(-0).length` is 0. If you'd rather reject it, say so.
+
+The comments are longer than the "one short clause" rule in CLAUDE.md, because you asked for enough detail that nobody simplifies these back. They are still lowercase fragments.
+---STDERR---

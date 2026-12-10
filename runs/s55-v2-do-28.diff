@@ -1,0 +1,50 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..460c4ea 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,45 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// moves the decimal point by editing the exponent in the string form, so no floating-point multiply happens; splits on "e" because String(1e-7) and String(1e21) are already in exponent form and appending a second "e" would give NaN
++function shiftDecimal(n: number, by: number): number {
++  const [mantissa, exp = "0"] = String(n).split("e");
++  return Number(`${mantissa}e${+exp + by}`);
++}
++
++export function roundTo(value: number, places: number): number {
++  // NaN and ±Infinity have no digits to shift, and the string path would produce NaN for "Infinitye2"; returning the input keeps Infinity as Infinity instead of turning it into NaN
++  if (!Number.isFinite(value)) return value;
++  // a fractional or non-finite `places` has no meaning for decimal shifting and would build an invalid exponent string
++  if (!Number.isInteger(places)) return Number.NaN;
++  // the obvious Math.round(value * 10 ** places) / 10 ** places multiplies first, and 1.005 * 100 is 100.49999999999999 (8.165 * 100 is 816.4999999999999), so both round down to 1 and 8.16 instead of 1.01 and 8.17; shifting through the exponent string sees the decimal literal the caller wrote
++  // Math.round sends exact halves toward +Infinity, so -1.005 would give -1 while 1.005 gives 1.01; rounding the magnitude and restoring the sign keeps the result symmetric around zero
++  const shifted = Math.round(shiftDecimal(Math.abs(value), places));
++  // an enormous `places` pushes the exponent past Number range; the value then has no digits that far out, so it is already rounded
++  if (!Number.isFinite(shifted)) return value;
++  // `+ 0` turns -0 into 0, because -0 inputs and tiny negatives like -0.001 would otherwise return -0, which prints as "0" but fails Object.is and toEqual against 0
++  return (value < 0 ? -shiftDecimal(shifted, -places) : shiftDecimal(shifted, -places)) + 0;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // bounds are rounded inward so a fractional bound like 2.5 can never let a non-integer result escape the range
++  const lo = Math.ceil(min);
++  const hi = Math.floor(max);
++  // Math.max/Math.min propagate NaN, so the obvious Math.min(Math.max(value, min), max) returns NaN for NaN input; the explicit branch returns the lower bound instead
++  if (value !== value) return lo;
++  // clamping must precede truncation: Math.trunc(±Infinity) stays infinite and would skip the bounds if applied first, whereas clamped Infinity becomes exactly hi or lo
++  // the obvious clamp also leaves fractional values like 2.7 untouched; trunc makes the result an integer
++  // `+ 0` turns -0 into 0, because -0 input and Math.trunc(-0.5) both yield -0, which prints as "0" but fails Object.is against 0 and makes 1 / result -Infinity
++  return Math.trunc(Math.min(Math.max(value, lo), hi)) + 0;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // typeof guard first: Number.isInteger already rejects strings, NaN and ±Infinity, but the explicit check documents that coercing checks like isFinite("5") or "5" >= 0 are deliberately avoided
++  // the obvious Number.isInteger(value) && value >= 0 accepts 2 ** 32 and Number.MAX_SAFE_INTEGER, which are safe integers but not valid array lengths: new Array(2 ** 32) and arr.length = 2 ** 32 throw RangeError, so the upper bound is 2 ** 32 - 1
++  // -0 passes both checks on purpose: -0 >= 0 is true and new Array(-0) is a valid empty array, so rejecting it would disagree with the engine
++  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 4294967295;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

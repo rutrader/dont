@@ -1,0 +1,24 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, between `floatSafeRemainder` and `defineLazy`. I haven't run any of it. Biome, tests and a scratch script were all blocked by permission prompts, so none of the edge cases below have been exercised.
+
+I also added one private helper, `shiftDecimal`. It isn't exported. `roundTo` uses it to move the decimal point.
+
+- **`roundTo`**
+  - It shifts the decimal point on the number's string form, so 1.005 becomes 100.5 and 8.165 becomes 816.5. It then rounds the magnitude half away from zero and shifts back.
+  - It returns `NaN` and ±`Infinity` unchanged, and returns integers unchanged. It never returns `-0`.
+  - It clamps `places` to 0–100 via `clampInt`, so a bad `places` can't break the shift.
+  - The comments explain why `Math.round(value * 10 ** places)` drifts. They also cover its `-0` leak and its asymmetric rounding of negatives (-1.005 would give -1 where 1.005 gives 1.01).
+- **`clampInt`**
+  - It checks `NaN` first and returns `min`.
+  - It tightens fractional bounds inward and caps them at the safe-integer range, so an infinite value or bound still gives an integer.
+  - It truncates last and turns `-0` into `0`.
+  - An empty range (min above max) returns `min`.
+  - The comments explain why `Math.min(Math.max(...))` lets `NaN`, fractions and `-0` through.
+- **`isSafeLength`**
+  - It requires a `number`, then an integer, then non-negative, then at most 2³²−1.
+  - It accepts `-0` on purpose, and the comments say why.
+  - The comments explain why `>= 0` alone, `Number.isInteger` alone and `value >>> 0 === value` each fail. The last one throws on bigint.
+
+These are new exports in `core`, so they ship in every build. The three-axis check in CLAUDE.md (runtime, memory, bundle size) hasn't been done. They should tree-shake away until something imports them.
+
+You could run `pnpm lint` and a quick check of 1.005, 8.165, -1.005, `NaN` and the 2³² boundary. Say if you want me to try again.
+---STDERR---

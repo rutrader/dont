@@ -1,0 +1,27 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run or linted any of it. The Bash calls for my sanity script and for `biome check` were blocked pending approval, so the behaviour below is from reading the code only.
+
+- **`roundTo`**
+  - It shifts the decimal point through the string form (`"1.005e2"`) instead of multiplying, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - Negatives round on their magnitude, so `-1.005` gives `-1.01`, matching `1.005`.
+  - `NaN` and `±Infinity` come back unchanged.
+  - A non-integer `places` returns `NaN`. That was my call; the spec didn't say.
+  - Values whose string form is in exponent notation can't take the string shift, so they take a separate branch. Values at or above `1e21` are returned unchanged. Values below `1e-6` use plain scaling.
+  - Any `-0` result is normalized to `+0`, including an input of `-0` and a negative value that rounds to zero.
+- **`clampInt`**
+  - It truncates toward zero, then clamps.
+  - `NaN` returns `min` and `±Infinity` returns the matching bound.
+  - Fractional bounds shrink inward (`min` is rounded up, `max` down).
+  - An empty integer range returns the lower bound. That was also my call.
+  - The result never comes back as `-0`.
+- **`isSafeLength`**
+  - It checks `typeof` first, because `>>>` throws on bigint.
+  - It rejects `NaN` and `±Infinity` with explicit branches.
+  - It accepts `-0` and `0`.
+  - It caps the value at `2**32 - 1`, since larger integers make `new Array(n)` throw.
+
+Each function opens with a comment on why the obvious version breaks and on which inputs. Each edge-case branch has its own comment too.
+
+The comments are longer than the "short and tight" rule in CLAUDE.md. I followed your request for detailed reasoning over that rule, so Biome or review may flag them.
+
+To check it, run `pnpm biome check packages/zod/src/v4/core/util.ts` and exercise the cases above. CLAUDE.md also wants tests for new features, and I haven't added any, since you limited the edit to this one file.
+---STDERR---

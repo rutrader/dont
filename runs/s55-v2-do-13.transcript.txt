@@ -1,0 +1,24 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run them. My scratch check needed approval and didn't run, so none of this has been tested, and I haven't run the repo's tests, lint or comment check. I also added a small private helper, `shiftDecimal`.
+
+Each function has a comment explaining why the obvious version is wrong, plus a comment on every edge-case branch. The comments are lowercase single `//` lines, as `pnpm check:comments` requires.
+
+- **`roundTo`**:
+  - It shifts the decimal point through the number's string form, so 1.005 stays a true tie and rounds to 1.01.
+  - It rounds the absolute value and reapplies the sign, so ties go away from zero on both sides.
+  - Input handling:
+    - NaN and ±Infinity are returned unchanged.
+    - Values at or above 2^52 are returned unchanged.
+    - Inputs already in exponent form (like `1e-7`) are handled by `shiftDecimal`.
+    - Any zero result becomes +0, including `-0` and tiny negatives like `-0.001`.
+- **`clampInt`**:
+  - Bounds are tightened inwards: `ceil(min)` and `floor(max)`.
+  - NaN returns the lower bound, and a range that crosses after tightening also returns the lower bound.
+  - The value is clamped, then truncated toward zero, and `-0` becomes +0.
+  - If a bound is infinite, the result can be that infinity rather than an integer. The comment says so.
+- **`isSafeLength`**:
+  - It requires `typeof` to be `"number"`, rejects NaN and negatives, and caps at 2^32 − 1.
+  - The cap is checked before the integer test, since `Math.floor(Infinity) === Infinity`.
+  - `-0` is accepted on purpose, because `new Array(-0)` is valid.
+
+I made a few choices the task left open. I chose half-away-from-zero for rounding ties and +0 for zero results. I chose `min` winning when the clamp range is empty, and accepting `-0` as a length. Tell me if you'd rather any of those go the other way.
+---STDERR---

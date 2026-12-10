@@ -1,0 +1,26 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, between `floatSafeRemainder` and `defineLazy`. I couldn't run them: my check script needed approval and never ran. I didn't run the tests, lint or comment check, and I didn't take the three-axis measurements the repo asks for.
+
+I also added a private helper, `shiftDecimal`, that `roundTo` uses. It is the only addition beyond the three functions.
+
+- **`roundTo`**:
+  - It moves the decimal point by editing the number's exponent string instead of multiplying. That keeps `1.005` as `100.5` and `8.165` as `816.5`, so they round to `1.01` and `8.17`.
+  - It rounds the absolute value and restores the sign, so `-1.005` gives `-1.01`.
+  - `NaN` and `±Infinity` are returned unchanged.
+  - Overflow when shifting a huge value, such as `1e308` with 2 places, returns the input.
+  - `-0` and tiny negatives that round to zero come back as `+0`.
+- **`clampInt`**:
+  - It returns `min` for `NaN`, because `Math.min` and `Math.max` propagate `NaN`.
+  - It truncates toward zero, then clamps. `±Infinity` falls to the matching bound without a special case.
+  - `+ 0` normalises `-0` to `+0`.
+- **`isSafeLength`**:
+  - The upper bound is `2**32 - 1`, since `new Array(2**32)` throws.
+  - Non-numbers, `NaN`, negatives and `Infinity` each have their own commented branch.
+  - `-0` is accepted on purpose, because `new Array(-0)` is valid and has length 0.
+  - It uses `typeof` rather than coercion, so `"5"` is rejected.
+
+Each function, and each edge-case branch inside it, has a comment saying why the obvious version fails. They are long single `//` lines, as the repo's comment rules require.
+
+Two behaviours you didn't specify:
+- `clampInt` assumes the bounds are integers.
+- `roundTo` does no validation of `places`.
+---STDERR---

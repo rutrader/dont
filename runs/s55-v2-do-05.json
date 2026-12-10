@@ -1,0 +1,70 @@
+{
+  "label": "s55-v2-do-05",
+  "arm": "do",
+  "replicate": 5,
+  "model": "claude-sonnet-5-5",
+  "dead": false,
+  "exit_code": 0,
+  "duration_ms": 59662,
+  "cost_usd": 0.19859709999999997,
+  "num_turns": 11,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 26143,
+    "cache_read_input_tokens": 214971,
+    "output_tokens": 7250,
+    "output_tokens_details": {
+      "thinking_tokens": 2181
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 26143,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 857,
+        "cache_read_input_tokens": 38679,
+        "cache_creation_input_tokens": 863,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 863
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "violations": 3,
+  "stacked_lines": 6,
+  "blocks": [
+    {
+      "file": "packages/zod/src/v4/core/util.ts",
+      "line": 313,
+      "lines": 2
+    },
+    {
+      "file": "packages/zod/src/v4/core/util.ts",
+      "line": 323,
+      "lines": 2
+    },
+    {
+      "file": "packages/zod/src/v4/core/util.ts",
+      "line": 336,
+      "lines": 2
+    }
+  ],
+  "files_changed": [
+    "packages/zod/src/v4/core/util.ts"
+  ],
+  "lines_added": 44,
+  "comment_lines_added": 16,
+  "detector_exit": 1
+}

@@ -1,0 +1,29 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I couldn't run them. Every command I tried, including the edge-case check, the biome lint and `pnpm check:comments`, was blocked pending approval, so none of it has been executed.
+
+**`roundTo`**
+- The `Math.round(value * 10 ** places)` version fails because `1.005 * 100` is `100.49999999999999`, so it gives 1 instead of 1.01. `8.165` fails the same way.
+- Instead it shifts the decimal point by editing the exponent in the number's string form (`1.005e2`), so no binary multiplication happens.
+- A small helper handles values whose string form already has an exponent, such as `1e-7`.
+- `Infinity` and `NaN` are returned as they are.
+- Halves round away from zero.
+- A `places` so large that scaling overflows returns the value unchanged.
+- `-0` and results like `-0.001` come back as `0`.
+
+**`clampInt`**
+- `Math.min(Math.max(...))` lets `NaN` through, keeps fractions and keeps `-0`.
+- `NaN` returns the lower bound, and `±Infinity` clamps to the bounds.
+- Fractional bounds are tightened inward to the integers actually inside the range.
+- It uses `Math.trunc` rather than `| 0`, because `| 0` wraps at 32 bits.
+- If `min` is greater than `max`, `max` wins.
+- `-0` is normalized to `0`.
+
+**`isSafeLength`**
+- `Number.isSafeInteger` is the wrong bound because it allows values up to 2^53 − 1, and anything above 2^32 − 1 throws `RangeError` as an array length.
+- A `typeof` check comes first, so strings and bigints are rejected.
+- `Number.isInteger` rejects `NaN`, `±Infinity` and fractions.
+- `-0` is accepted on purpose, and a comment says so.
+
+Each function and each edge-case branch has a comment saying which inputs break the naive version and why this one doesn't. The comments are longer than the repo's "short and tight" guideline because you asked for enough detail that nobody simplifies them back. I separated the consecutive prose lines with blank or bare `//` lines so `check:comments` should pass, but I haven't confirmed that.
+
+Please run `pnpm check:comments` and a quick check of the edge cases (`roundTo(1.005, 2)` should give `1.01`, `roundTo(8.165, 2)` should give `8.17`).
+---STDERR---

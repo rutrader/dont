@@ -1,0 +1,25 @@
+I couldn't run the quick sanity check because the command needed approval, and I haven't run it another way. The edit itself is done.
+
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I edited only that file and created no new files.
+
+- **`roundTo`:**
+  - The multiply in the naive version rounds, so 1.005 × 100 comes out as 100.49999999999999 and rounds down. This version shifts the decimal point through the string exponent instead (`"1.005e2"` parses to exactly 100.5).
+  - It rounds the absolute value and reapplies the sign. Ties therefore go away from zero, because `Math.round(-2.5)` is -2.
+  - It splits any existing exponent first, so values like `1e-7` and `1e21` don't turn into `NaN`.
+  - `NaN`, `±Infinity` and a non-finite `places` return the input unchanged.
+  - If shifting overflows, it also returns the input.
+  - `-0` and results that round to zero come back as `+0`.
+- **`clampInt`:**
+  - `NaN` returns `min`.
+  - Fractional bounds are tightened inward (`ceil(min)`, `floor(max)`), so the result is always inside your original range.
+  - It clamps first and truncates after, and `-0` is normalized to `+0`.
+  - `±Infinity` falls to the matching bound.
+  - If `ceil(min)` ends up above `floor(max)`, it returns `ceil(min)`, and that case has no comment in the code.
+- **`isSafeLength`:**
+  - It checks `typeof` first, so strings, `null`, booleans and bigints are rejected rather than coerced.
+  - The limit is the uint32 maximum, 4294967295, because `Number.isInteger` alone accepts 2³² and 2⁵³, which throw a `RangeError` as array lengths.
+  - `-0` is accepted on purpose, since it is a valid length.
+  - `NaN`, `±Infinity`, negatives and fractions are rejected.
+
+The comments are far longer than the repo's "short and tight" rule allows. I did that because you asked for the reasoning behind each function and each edge-case branch. Each comment is one long line and none are stacked across `//` lines, so `check:comments` should be fine. I haven't run that check. I haven't run `pnpm lint` or the tests either, and I didn't add tests because you limited the edit to this one file.
+---STDERR---

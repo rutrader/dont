@@ -1,0 +1,25 @@
+I couldn't run the check script because the shell needs approval for multi-step commands. I traced the key inputs by hand instead.
+
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't executed them, and I haven't run biome or `pnpm check:comments`. I created no other files, though `/tmp/t.ts` may exist from the first attempt and can be deleted.
+
+- **`roundTo`:**
+  - It shifts the decimal point through exponent notation, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - It rounds the magnitude and reapplies the sign, so `-8.165` rounds symmetrically.
+  - It splits off any existing exponent first, so values like `1e-7` don't turn into `NaN`.
+  - `NaN` and `±Infinity` come back unchanged.
+  - It returns the input if the shift overflows or is already a whole number.
+  - It never returns `-0`.
+- **`clampInt`:**
+  - It tightens the bounds to the integers inside them, then truncates the value toward zero and compares.
+  - `NaN` returns `min`, and `±Infinity` clamps to the bounds.
+  - It never returns `-0`.
+  - It assumes finite bounds with `min <= max`, and `min` wins if they cross.
+- **`isSafeLength`:**
+  - It uses `Number.isInteger`, which rejects `NaN`, `±Infinity` and non-numbers without coercion.
+  - It accepts `-0`, since the engine treats it as a valid length of 0.
+  - It caps the value at `2**32 - 1`, because `2**32` and `2**53` are integers but not valid array lengths.
+
+Each function has a comment above it on why the obvious version fails, and each edge-case branch has its own comment. Comments are single long `//` lines, as the project rules require.
+
+You can check it by running `npx tsx` on a small script (outside the repo) that imports the three helpers, then `pnpm lint` and `pnpm check:comments`. I'd also add tests, since the repo requires them for new features. I didn't, because you limited me to `util.ts`.
+---STDERR---

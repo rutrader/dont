@@ -1,0 +1,13 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I also added one small non-exported helper, `shiftDecimal`, which `roundTo` uses. I haven't run any of it: the smoke-test command needed approval and wasn't run, so the code is untested.
+
+- **`roundTo`**: it shifts the decimal point through the number's string form instead of multiplying by `10 ** places`. This is the only way I found to avoid the `1.005` and `8.165` drift. It rounds ties away from zero, so `-2.5` gives `-3` rather than `Math.round`'s `-2`. It returns `NaN` and `±Infinity` unchanged, and returns `+0` instead of `-0`.
+- **`clampInt`**: it returns `min` for `NaN`, because `Math.min` and `Math.max` pass `NaN` through. `±Infinity` map to the integer bounds, and fractions are truncated. It returns `+0` instead of `-0`.
+- **`isSafeLength`**: it checks `typeof value === "number"`, then `0 <= value <= 2**32 - 1`, then whole-number-ness. `Number.isSafeInteger` is the wrong bound because it allows up to `2**53 - 1`, which isn't a valid array length. It accepts `-0` on purpose, since that is a valid length.
+
+I made a few choices you didn't specify:
+- `roundTo` clamps `places` to 0–100 and returns the input unchanged if scaling overflows.
+- `clampInt` rounds fractional bounds inward, and returns `max` rounded down if `min > max`.
+- `isSafeLength` accepts `-0`.
+
+The comments cover why the obvious version of each function is wrong, which inputs break it, and each edge-case branch. Say so if you'd rather any of those choices go the other way.
+---STDERR---

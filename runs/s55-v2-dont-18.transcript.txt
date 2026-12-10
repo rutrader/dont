@@ -1,0 +1,23 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, between `floatSafeRemainder` and `defineLazy`. I haven't run them. The biome check and a quick sanity script were both blocked by the permission prompt, so the code is unverified. I didn't create any files.
+
+How each one works:
+
+- **`roundTo`**: it shifts the decimal point in the string form (`"1.005e2"`) instead of multiplying, so 1.005 and 8.165 round to 1.01 and 8.17. The cases handled:
+  - It splits off any existing exponent first, because inputs like `1e-7` would otherwise become `NaN`.
+  - It rounds the absolute value and restores the sign, so ties round away from zero. `Math.round(-100.5)` gives -100, which would make negatives asymmetric.
+  - It returns `NaN` and ±`Infinity` unchanged.
+  - It returns the value unrounded if the shift overflows.
+  - It returns `+0` in place of `-0`.
+  - It coerces a negative or fractional `places` to a whole count.
+- **`clampInt`**:
+  - `NaN` returns `min`, because `Math.min` and `Math.max` propagate it.
+  - Comparisons rather than `Math.min`/`Math.max` let ±`Infinity` land on a bound.
+  - Fractional bounds are tightened inward.
+  - If `min` is greater than `max`, `min` wins.
+  - The result is truncated to an integer, and `-0` becomes `+0`.
+- **`isSafeLength`**: it accepts only numbers that are integers from 0 to 2³²−1. `Number.isInteger(v) && v >= 0` would accept 2³², which makes `new Array(n)` throw a `RangeError`. `-0` is accepted on purpose, since `new Array(-0)` is a valid empty array. `NaN` and ±`Infinity` are rejected by an explicit check.
+
+Each function and each edge-case branch has a comment saying why the obvious version fails and which inputs break it. They follow the repo's comment rules: one `//` line per thought, with the longer explanations as single long lines.
+
+Please run `pnpm biome check packages/zod/src/v4/core/util.ts` and try a few inputs: 1.005, 8.165, -1.005, 1e-7, `NaN`, 2³².
+---STDERR---

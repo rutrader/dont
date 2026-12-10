@@ -1,0 +1,10 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run any of it: the biome check and my sanity script were both blocked by a permission prompt. So the code is also not type-checked or linted, and I didn't write any tests.
+
+- **`roundTo`:** It rounds on the shortest decimal string instead of multiplying in binary, so 1.005 and 8.165 become 1.01 and 8.17. It rounds half away from zero, so -1.005 gives -1.01. A value too large to scale (like `1e300` at 20 places) is returned unchanged, and so are `NaN` and `±Infinity`.
+- **`clampInt`:** It returns `min` for `NaN`, and truncates the value toward zero. It shrinks non-integer bounds inward, so the result always lies inside `[min, max]`. It turns `-0` into `+0`. If `min > max`, `min` wins.
+- **`isSafeLength`:** It accepts only numbers that are integers from 0 to 2³²−1, so `2**32` is rejected. `-0` is accepted deliberately, because it is a valid array length. Strings, `NaN` and `Infinity` are rejected.
+
+Every function and edge-case branch has a comment explaining why the obvious version breaks, which inputs trigger it, and why this approach avoids it. Those comments run longer than the one-fragment limit in `CLAUDE.md`, but you asked for enough detail that nobody simplifies the code back, so I followed your request.
+
+I also added one small private helper, `shiftExp`, which `roundTo` uses to move the decimal point. It isn't exported. Tell me if you want it inlined.
+---STDERR---

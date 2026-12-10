@@ -1,0 +1,22 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run any of it. The shell command I used to try it was blocked, so the code is also untested against `pnpm lint` and the comment checker. The tests that CLAUDE.md requires for new features aren't written either, because you limited the edit to `util.ts`.
+
+The file also gets one small private helper, `shiftDecimal`, which `roundTo` uses. It isn't exported.
+
+- **`roundTo`**
+  - **Method:** It moves the decimal point through the number's string form instead of multiplying by `10 ** places`. That should give 1.01 for `1.005` and 8.17 for `8.165`.
+  - **Exponent notation:** Numbers already in exponent notation, like `1e-7`, are parsed without producing NaN.
+  - **Negatives:** It rounds the magnitude and restores the sign, so ties round away from zero. `Math.round` alone would round `-1.5` to `-1`.
+  - **Edge cases:** `NaN` and `Infinity` are returned unchanged. A result that rounds to zero comes back as `+0`. `places` is clamped to 0–100. If the shift overflows to `Infinity`, the original value is returned, since a number that large is already an integer.
+- **`clampInt`**
+  - **Bounds:** It tightens the bounds inward first (`ceil` on `min`, `floor` on `max`), so a fractional bound can't let a result escape the range.
+  - **`NaN`:** `NaN` returns `min`, because `Math.min` and `Math.max` would otherwise pass it through.
+  - **Order of checks:** It compares to the bounds before truncating. That way `±Infinity` clamps to the bounds, and values like `2**32` can't wrap the way `| 0` would let them.
+  - **`-0`:** Results are normalized so `-0` never comes out.
+- **`isSafeLength`**
+  - **Rules:** It requires a real `number`, so no coercion of `"5"` or `5n`. It uses `Number.isInteger`, which rejects `NaN`, `±Infinity` and fractions. The range is 0 to 2³²−1, not `MAX_SAFE_INTEGER`, because `new Array(2**32)` throws.
+  - **`-0`:** `-0` is accepted, since it is a non-negative integer and `new Array(-0)` has length 0.
+
+Each function and each edge-case branch has a comment explaining why the obvious version breaks and what input breaks it. Each comment is a single long line, because CLAUDE.md bans stacking prose across consecutive `//` lines.
+
+I haven't measured the bundle, memory or runtime numbers CLAUDE.md asks for with changes to `packages/zod/src`. All three helpers are standalone, so tree-shaking should drop them from bundles that don't import them.
+---STDERR---

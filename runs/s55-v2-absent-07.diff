@@ -1,0 +1,83 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..97f2c2f 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,78 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// shifts the decimal point of `n` by `places` through its string form, so no binary multiply happens
++function shiftDecimal(n: number, places: number): number {
++  // `String(n)` can already be exponential (`1e-7`, `1.5e+21`), so appending `e2` blindly gives `1e-7e2` and parses as NaN; split off the exponent and add to it
++  const [mantissa, exp] = String(n).split("e");
++  return Number(`${mantissa}e${(exp ? Number(exp) : 0) + places}`);
++}
++
++// rounds half away from zero to `places` decimals, working on the shortest decimal string of `value`
++export function roundTo(value: number, places: number): number {
++  // the obvious `Math.round(value * 10 ** places) / 10 ** places` multiplies in binary: 1.005 * 100 is 100.49999999999999 (rounds to 1, not 1.01) and 8.165 * 100 is 816.4999999999999 (8.16, not 8.17); the decimal shift below sees "1.005e2" and "8.165e2", which parse to exactly 100.5 and 816.5
++  // this rounds what the user wrote, not the true binary value (1.005 is really 1.00499999999999989...), which is the result people expect
++
++  // a fractional, NaN or infinite `places` makes the exponent string unparseable (`1e2.5`, `1eNaN`), so it fails loudly as NaN instead of rounding to some arbitrary precision
++  if (!Number.isInteger(places)) return Number.NaN;
++
++  // NaN and +-Infinity are returned as-is; stringifying them gives "NaN"/"Infinity", and "Infinitye2" parses to NaN, which would silently turn Infinity into NaN
++  if (!Number.isFinite(value)) return value;
++
++  // Math.round rounds ties toward +Infinity (Math.round(-0.5) is -0, Math.round(-2.5) is -2), so -1.005 would round to -1 while 1.005 rounds to 1.01; round the magnitude and reapply the sign so the result is symmetric
++  const negative = value < 0;
++  const shifted = shiftDecimal(negative ? -value : value, places);
++
++  // a huge `places` pushes the shifted value past Number.MAX_VALUE (1.005e400 is Infinity), and shifting Infinity back gives NaN; at that precision every double is already exact, so return the input
++  if (!Number.isFinite(shifted)) return value;
++
++  const result = shiftDecimal(Math.round(shifted), -places);
++
++  // -0 comes out of `-value` on a zero input and from negative values that round to nothing (-0.001 to 2 places); it prints as "0" but fails Object.is and 1/x checks, so collapse it to +0
++  if (result === 0) return 0;
++  return negative ? -result : result;
++}
++
++// truncates toward zero and clamps into the integer range [min, max]
++export function clampInt(value: number, min: number, max: number): number {
++  // fractional bounds would let the result escape the integer range (clampInt(7, 0, 5.5) is 5.5 under Math.min/Math.max), so tighten them inward: ceil the lower bound, floor the upper
++  const lo = Math.ceil(min);
++  const hi = Math.floor(max);
++
++  // an empty range (lo > hi) has no valid answer and a NaN bound fails `lo <= hi`, so throw rather than return a number outside the range
++  if (!(lo <= hi)) throw new RangeError(`Invalid integer range [${min}, ${max}]`);
++
++  // `Math.min(Math.max(NaN, min), max)` is NaN, which then flows into array indexes and lengths as an invalid value; pin it to the lower bound
++  if (Number.isNaN(value)) return lo;
++
++  // +-Infinity go straight to the bounds; truncating them would be a no-op anyway, but stating it keeps an infinite bound from being treated as an integer result
++  if (value === Number.POSITIVE_INFINITY) return hi;
++  if (value === Number.NEGATIVE_INFINITY) return lo;
++
++  // truncation (not `value | 0`) because `| 0` wraps at 32 bits: 2 ** 32 + 5 | 0 is 5, which would land inside the range instead of clamping to max
++  const truncated = Math.trunc(value);
++
++  // Math.trunc(-0.5) is -0, and clamping preserves it when lo is 0 or lower; collapse it to +0 so callers never see a negative zero
++  if (truncated === 0) return lo > 0 ? lo : hi < 0 ? hi : 0;
++
++  return truncated < lo ? lo : truncated > hi ? hi : truncated;
++}
++
++// true for values accepted by `new Array(n)` and assignable to `array.length`
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(v) && v >= 0` is not enough: it accepts 2 ** 32 and above, but array lengths are uint32 so `new Array(2 ** 32)` throws RangeError; the cap is 2 ** 32 - 1
++  // `Number.isSafeInteger` is wrong too, since its cap is 2 ** 53 - 1, far above any array length
++
++  // the typeof check rejects bigint (5n) and numeric strings ("5"), which `array.length = "5"` would coerce but which are not lengths themselves
++  if (typeof value !== "number") return false;
++
++  // NaN and +-Infinity are not integers; rejected up front so the range check below never sees them
++  if (!Number.isFinite(value)) return false;
++
++  // -0 is accepted: `new Array(-0).length` is 0 and the spec's ToLength maps -0 to +0, so it is a valid length; it passes `value >= 0` since -0 >= 0 is true
++  return Number.isInteger(value) && value >= 0 && value <= 4294967295;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

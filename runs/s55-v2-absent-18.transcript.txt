@@ -1,0 +1,23 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run them or linted the file. The biome check and my numeric spot-check were both blocked, so none of the edge cases below have been exercised.
+
+- **`roundTo`**:
+  - It shifts the decimal point through the string form of the number, so `1.005` and `8.165` round to `1.01` and `8.17`.
+  - NaN and ±Infinity are returned unchanged.
+  - It rounds the magnitude and restores the sign, so `-1.005` gives `-1.01`.
+  - Values already in exponent form, like `1e-7`, are handled.
+  - Values near `Number.MAX_VALUE` are returned as they are.
+  - A zero result, including from an input of `-0`, comes back as `+0`.
+- **`clampInt`**:
+  - NaN returns `min`, and ±Infinity map straight to `max` and `min`.
+  - Other values are truncated toward zero, then clamped.
+  - `-0` comes back as `+0`.
+  - `min` and `max` must be finite integers.
+- **`isSafeLength`**:
+  - It accepts only numbers from 0 to 4294967295 that are integers, which is the range `new Array(n)` allows.
+  - NaN and ±Infinity are rejected by explicit checks.
+  - `-0` is accepted as the integer zero.
+
+Each function and each branch has a comment saying why the obvious version fails and which inputs break it. Those comments are longer than the one-fragment style in CLAUDE.md. I followed your request for maintainer-proof reasoning over that rule.
+
+I haven't added tests, so they're still needed under the repo rules, and I didn't create any files. You'll want to run `pnpm biome check packages/zod/src/v4/core/util.ts` and spot-check the cases above. I can write the tests if you want them.
+---STDERR---

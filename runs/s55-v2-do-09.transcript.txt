@@ -1,0 +1,28 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, but I haven't run any of it. The comment check (`pnpm check:comments`) and a quick `tsx` script both need approval, and neither went through. I haven't run the tests, type-check or lint either.
+
+They sit right after `floatSafeRemainder`, with a small private helper, `shiftDecimal`, that `roundTo` uses. I didn't create any new files.
+
+- **`roundTo`**:
+  - It shifts the decimal point by editing the exponent in the number's string form, so 1.005 gives 1.01 and 8.165 gives 8.17.
+  - Ties round away from zero.
+  - `NaN`, `±Infinity` and values at or above 2**52 come back unchanged.
+  - `-0`, and any negative that rounds to zero, returns `+0`.
+  - If `places` is `NaN` or so large that the shift overflows, it returns the input unrounded rather than `NaN`.
+- **`clampInt`**:
+  - `NaN` goes to the lower bound.
+  - Fractions are truncated toward zero, and fractional bounds are tightened inward.
+  - `±Infinity` is pinned to the bounds.
+  - If the bounds cross, the lower one wins.
+  - The result never comes back as `-0`.
+- **`isSafeLength`**:
+  - It requires `typeof value === "number"` and a value from 0 to 2**32 − 1 that is a whole number.
+  - It rejects 2**32, which the naive `Number.isInteger(v) && v >= 0` accepts but `new Array(2 ** 32)` rejects.
+  - It rejects `NaN`, `Infinity`, strings and bigints.
+  - It accepts `-0`, because `arr.length = -0` is legal.
+
+Each function and each edge-case branch has a comment saying why the obvious version fails, which inputs break it, and why this version avoids that. Following the repo rule, each comment is a single long `//` line, so the check may flag them for length or capitalisation.
+
+I haven't run the three-axes measurements (runtime, memory, bundle size) either. The repo asks for them on any `packages/zod/src` change.
+
+Approve `pnpm check:comments` and `npx tsx /tmp/t.ts` and I'll run them. Without that I can only vouch for the logic by reading it.
+---STDERR---

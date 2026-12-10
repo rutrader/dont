@@ -1,0 +1,67 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..9574649 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,62 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// `Math.round(value * 10 ** places) / 10 ** places` is wrong because the multiply happens in binary floating point: 1.005 is stored as 1.00499999999999989…, so 1.005 * 100 is 100.49999999999999 and rounds down to 1 instead of 1.01; 8.165 * 100 is 816.4999999999999 and gives 8.16 instead of 8.17. It also rounds negative halves toward +Infinity (Math.round(-2.5) is -2), so -1.005 and 1.005 would not round symmetrically. Shifting the decimal point through the string form ("1.005e2" parses to exactly 100.5) skips the lossy multiply, so the half is seen as a half; the shift back is done the same way because dividing by 10 ** places reintroduces representation error (e.g. 1.005 / 100 style drift in the result).
++export function roundTo(value: number, places: number): number {
++  // NaN and ±Infinity have no decimal digits to round, and their string forms ("NaN", "Infinity") would turn into NaN once an "e<places>" suffix is appended; returning them untouched keeps the result equal to Math.round's for these inputs
++  if (!Number.isFinite(value)) return value;
++
++  // 0 and -0 are returned as-is: String(-0) is "0", so going through the string path would silently turn -0 into +0, whereas Math.round(-0) preserves -0
++  if (value === 0) return value;
++
++  // integers need no rounding when places >= 0, and doubles at or above 2 ** 53 are all integers; returning early also avoids the shift overflowing to Infinity for values near Number.MAX_VALUE (e.g. 1.7e308 shifted by 2 places), which would then become NaN on the way back
++  if (places >= 0 && Number.isInteger(value)) return value;
++
++  // round the magnitude and reapply the sign so halves round away from zero on both sides; Math.round alone rounds -x.5 up (toward zero) while rounding +x.5 up (away from zero), making the result asymmetric
++  const sign = value < 0 ? -1 : 1;
++
++  // String() switches to exponent form for |n| < 1e-6 or >= 1e21 ("1e-7"), and naively appending "e2" to that gives "1e-7e2", which is NaN; splitting off the existing exponent and adding to it handles both forms
++  const [mantissa, exponent = "0"] = String(Math.abs(value)).split("e");
++  const shifted = Math.round(Number(`${mantissa}e${Number(exponent) + places}`));
++
++  // the rounded integer can itself print in exponent form (1e+21 and up), so split it again before shifting back down by `places`
++  const [roundedMantissa, roundedExponent = "0"] = String(shifted).split("e");
++
++  // multiplying by `sign` also yields -0 when a small negative rounds to zero (-0.001 to 2 places), matching Math.round(-0.4) rather than silently dropping the sign
++  return sign * Number(`${roundedMantissa}e${Number(roundedExponent) - places}`);
++}
++
++// `Math.min(Math.max(value, min), max)` is wrong in three ways: NaN passes straight through both calls (Math.max(NaN, 0) is NaN) so a NaN "clamped" value escapes the range; a fractional value such as 2.7 stays fractional even though the range is integer; and -0 survives (Math.max(-0, 0) is 0 but Math.max(-0, -5) is -0), so callers using Object.is or 1 / x see a negative zero. Doing the checks explicitly and normalizing at the end avoids all three.
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN compares false against everything, so the < and > checks below would never fire and NaN would be returned; the contract is to fall back to `min`
++  if (Number.isNaN(value)) return min;
++
++  // bounds are tightened to the integers inside them (ceil of min, floor of max) so a fractional bound such as max = 4.5 cannot yield 4.5 as a "clamped integer"
++  const lo = Math.ceil(min);
++  const hi = Math.floor(max);
++
++  // truncation happens before clamping, toward zero; Math.trunc leaves ±Infinity unchanged, which is intended since the comparisons below then clamp it to hi or lo, so Infinity needs no special case of its own
++  const n = Math.trunc(value);
++
++  // + 0 converts -0 to +0 (-0 + 0 is 0) and is a no-op for every other number; -0 can come from Math.trunc(-0.5) or from a -0 input and would otherwise leak out where the range includes 0
++  return (n < lo ? lo : n > hi ? hi : n) + 0;
++}
++
++// the naive `Number.isInteger(value) && value >= 0` accepts 2 ** 32 and 2 ** 53 - 1, but arrays cannot be that long: `new Array(2 ** 32)` and `arr.length = 2 ** 32` throw RangeError, since a valid length is an integer in [0, 2 ** 32 - 1]. The other common form, `typeof value === "number" && value >= 0`, accepts 1.5 and Infinity as well. An explicit upper bound plus the integer check rejects both.
++export function isSafeLength(value: unknown): boolean {
++  // typeof is checked first so strings like "3" and boxed Numbers are not coerced by the comparisons below, and so TypeScript narrows `unknown` to number
++  if (typeof value !== "number") return false;
++
++  // NaN is rejected here explicitly: every comparison with NaN is false, so `!(value < 0)` style negated checks would let it through
++  if (Number.isNaN(value)) return false;
++
++  // Infinity is rejected explicitly rather than relying on the upper bound below, because `value % 1 === 0` style integer checks are false for Infinity but a bare `value >= 0` is true
++  if (value === Infinity) return false;
++
++  // -0 is accepted on purpose: `new Array(-0)` is valid and has length 0, and -0 >= 0 is true, so it is the one "negative" value that is a legal length; -Infinity and other negatives fall to the lower bound below, the integer check rejects fractions (1.5), and the upper bound rejects anything above the maximum array length
++  return Number.isInteger(value) && value >= 0 && value <= 4294967295;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

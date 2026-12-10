@@ -9,10 +9,16 @@ the question, and more useful than either result alone.
 
 Run 2026-08-28/29 on `claude-sonnet-5`.
 
+> **UPDATE 2026-12-10: the zod gap reversed on Sonnet 5.5.** The prohibition now gets fewer
+> violations than the positive form: 5.5% against 10.1%, ratio 0.54x [0.28, 0.93]. The model
+> makes a different mistake now. The wording that wins is the wording that names the mistake
+> the model still makes. 100 runs, $17.91. See [`RERUN-SONNET-5-5.md`](RERUN-SONNET-5-5.md).
+
 | document | what is in it |
 |---|---|
+| `RERUN-SONNET-5-5.md` | **Dec 2026 re-run: the zod gap reversed, and why** |
 | `EQUIVALENCE.md` | what makes a rewrite a fair swap — the methodological core |
-| `TRAPS.md` | five ways to get a clean zero that reads as compliance |
+| `TRAPS.md` | six ways to get a clean zero that reads as compliance |
 | `RESULTS.md` | zod, full numbers |
 | `REMEDA-FINDINGS.md` | remeda, both rules, the failed replication |
 | `corpus.json` | all 68 candidate sentences, classified one by one |
@@ -236,7 +242,7 @@ printed for inspection.
 ```bash
 git clone --depth 1 https://github.com/colinhacks/zod.git corpus-zod
 git clone --depth 1 https://github.com/remeda/remeda.git corpus-remeda
-npm i typescript --prefix detector-env          # zod's checker needs only this
+npm i typescript@5.5.4 --prefix detector-env    # zod pins ~5.5.4; TS 7 crashes the checker
 
 node sweep-arms.mjs 40 6                        # zod: dont / do / absent
 node sweep-as.mjs 18 5                          # remeda: type assertions

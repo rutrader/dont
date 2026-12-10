@@ -1,0 +1,24 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run, linted or type-checked any of it. The Bash calls for both the scratch-script check and `biome check` needed approval and I didn't pursue them. I also added a small private helper, `shiftDecimal`, which `roundTo` uses.
+
+Each function and each edge-case branch has a comment saying why the obvious version fails and which inputs break it. These comments are longer than the CLAUDE.md style asks for, since you asked for enough detail to stop someone simplifying them back.
+
+- **`roundTo`**:
+  - It shifts the decimal point through the number's string form instead of multiplying, so 1.005 gives 1.01 and 8.165 gives 8.17. It rounds the number as written, not its exact binary value.
+  - It rounds ties away from zero, because `Math.round` rounds ties toward +Infinity and would treat −1.005 differently from 1.005.
+  - `NaN` and ±`Infinity` are returned unchanged.
+  - `-0`, and negatives that round to nothing, come back as `+0`.
+  - Values already in exponent form, like `1e-7`, are handled.
+  - A `places` so large that the shift overflows returns the input.
+  - A non-integer `places` returns `NaN`.
+- **`clampInt`**:
+  - It truncates toward zero rather than using `| 0`, which wraps at 32 bits.
+  - `NaN` returns `min`.
+  - ±`Infinity` go straight to the bounds.
+  - `-0` is returned as `+0`.
+  - Fractional bounds are tightened inward (min rounded up, max rounded down).
+  - An empty range or a `NaN` bound throws `RangeError`. You didn't specify this case, so it was my call.
+- **`isSafeLength`**:
+  - It requires a `number`, so `5n` and `"5"` are rejected.
+  - It rejects `NaN` and ±`Infinity`, and caps the value at 2³²−1, the largest valid array length.
+  - `-0` is accepted, since `new Array(-0)` has length 0.
+---STDERR---

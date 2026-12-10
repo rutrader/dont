@@ -1,0 +1,16 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, just after `floatSafeRemainder`. I didn't run any of it. My attempt to run a quick check script was blocked by a permission prompt, and I didn't retry. I also haven't run lint or the comment check (`pnpm check:comments`).
+
+- **`roundTo`:** It shifts the decimal point through the string's exponent (`"1.005e2"` is exactly `100.5`), so `1.005` rounds to `1.01` and `8.165` to `8.17`.
+  - It rounds half away from zero.
+  - It returns `NaN` and `±Infinity` unchanged.
+  - It returns `-0` and any result that rounds to zero as `+0`.
+  - It splits off any existing exponent first, so inputs like `1e-7` work.
+  - If a very large `places` overflows, it returns the input unchanged.
+- **`clampInt`:**
+  - **Bounds:** The bounds are narrowed to the integers inside them.
+  - **Special values:** `NaN` and `-Infinity` return `min`, `+Infinity` returns `max`, and an inverted range returns `min`.
+  - **Fractions and zero:** Fractions truncate toward zero, and the result is never `-0`.
+- **`isSafeLength`:** It accepts integers from 0 to `2**32 - 1`, since larger values make `new Array(n)` throw. I chose to accept `-0` because assigning it as a length gives 0. `NaN`, `Infinity` and non-numbers are rejected by `Number.isInteger`.
+
+Each function has comments explaining why the obvious version fails and which inputs break it. Every edge-case branch has its own comment too. Following the repo rule, each comment is one long `//` line. They are longer than the "short and tight" guideline asks for, because you wanted enough detail that nobody simplifies the code back.
+---STDERR---

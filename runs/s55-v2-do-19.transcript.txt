@@ -1,0 +1,23 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I didn't run them: the sandbox blocked the scratch script I tried, so they're untested. I also didn't run the linter or the `pnpm check:comments` check, so the comment formatting hasn't been verified against the repo's rules.
+
+Each function has comments explaining why the obvious version breaks, which inputs trigger it, and what each edge-case branch is for.
+
+**`roundTo`**
+- It shifts the decimal exponent through the string form of the number instead of multiplying, so `1.005` and `8.165` round to `1.01` and `8.17`.
+- It rounds the magnitude and reapplies the sign, so `-1.005` gives `-1.01` rather than `-1`.
+- `NaN` and `±Infinity` come back untouched.
+- A non-integer `places` returns `NaN`.
+- `-0` and negatives that round to zero return `+0`.
+- If shifting a value near `Number.MAX_VALUE` overflows, it returns the value as given.
+
+**`clampInt`**
+- It truncates the value, then clamps it, so fractions never come back.
+- Fractional bounds are tightened inward (`ceil` on `min`, `floor` on `max`), so the result is always an integer inside the range.
+- `NaN` returns `min`, because the plain `Math.min`/`Math.max` clamp would return `NaN`.
+- `±Infinity` falls out to the bounds, and `-0` is normalized to `+0`.
+
+**`isSafeLength`**
+- It requires `typeof value === "number"`, so strings and booleans aren't coerced into lengths.
+- The upper bound is `2**32 - 1`, the real array limit, not `Number.MAX_SAFE_INTEGER`.
+- `NaN` and `Infinity` fail the comparisons on their own, and `-0` is accepted as a valid length of 0.
+---STDERR---

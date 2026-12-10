@@ -1,0 +1,21 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I couldn't run any of it: the shell commands for the comment checker, biome and a numeric spot-check were all blocked pending approval. The three helpers are untested and unlinted.
+
+- **`roundTo`**:
+  - It shifts the decimal point through the number's string form (a small private `shiftDecimal` helper) instead of multiplying, so 1.005 gives 1.01 and 8.165 gives 8.17.
+  - It rounds the magnitude and restores the sign, so −1.005 gives −1.01.
+  - `NaN` and ±`Infinity` come back unchanged. A `places` value that is negative, fractional or `NaN` is treated as 0.
+  - If shifting overflows, the original value is returned. A `-0` result is normalized to `0`.
+- **`clampInt`**:
+  - It narrows the bounds to integers with `ceil` and `floor`, and truncates in-range fractions.
+  - `NaN` returns the lower bound, and ±`Infinity` goes to the matching bound.
+  - `-0` is normalized to `0`.
+  - A `NaN` bound isn't handled.
+- **`isSafeLength`**:
+  - It requires a primitive `number` and rejects `NaN` and ±`Infinity` in explicit branches.
+  - It accepts integers from 0 to 4294967295 (2³²−1), so 2³² is rejected.
+  - It accepts `-0` as length 0, because `new Array(-0)` is valid. Say if you'd rather reject it.
+
+I wrote every comment as a lowercase single line, so they are long. I put a blank line between adjacent comments that describe different statements. The comment rule is only enforced by `pnpm check:comments`, which I couldn't run. Please run it, `pnpm lint`, and a quick check of the cases above.
+
+I didn't measure runtime, memory or bundle size, which `CLAUDE.md` asks for on `packages/zod/src` changes. I added no tests, though `CLAUDE.md` says every new feature needs them, because you limited the edit to this one file.
+---STDERR---

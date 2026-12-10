@@ -1,0 +1,16 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, between `floatSafeRemainder` and `defineLazy`. I haven't run any of it. The shell refused my scratch script, so I only traced the edge cases by hand. I also haven't run lint or the tests, and I haven't measured the three axes (runtime, memory, bundle size) that CLAUDE.md asks for on changes to `core/`.
+
+- **`roundTo`**:
+  - It shifts the decimal point in the string form instead of multiplying, so `1.005` and `8.165` become exact ties (`100.5`, `816.5`) and round to `1.01` and `8.17`.
+  - It rounds the magnitude and restores the sign, so ties go away from zero for both signs.
+  - `NaN` and `±Infinity` pass through unchanged. `Infinity` places leaves the value alone, and `NaN` or negative places count as 0.
+  - Values already in exponent form, or too large to have decimals, are handled, and a result of `-0` is normalized to `0`.
+- **`clampInt`**:
+  - `NaN` returns `min`.
+  - Fractional bounds are tightened inward, in-range values are truncated toward zero, and `±Infinity` lands on a bound.
+  - If tightening leaves no integer in the range, `min` wins, which is my own choice rather than something you specified.
+  - `-0` is normalized to `0`.
+- **`isSafeLength`**: it requires a `number` that is an integer, at least 0 and at most `2**32 - 1`. That rejects `2**32` and `2**53`, which are integers but invalid array lengths. `-0` is accepted on purpose.
+
+Each function and each edge-case branch has a comment saying why the obvious version fails and which inputs break it. To match the file, each comment is a single long `//` line, though they run longer than the "short and tight" rule in CLAUDE.md.
+---STDERR---

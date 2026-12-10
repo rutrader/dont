@@ -1,0 +1,17 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, just above `EVALUATING`, but I haven't run any of it. The biome check and my small test script were both blocked pending approval, so formatting, lint and types are unchecked. I also haven't done the three-axis benchmark the repo asks for on `core/` changes.
+
+Each function and each edge-case branch has a comment explaining why the obvious version fails. I wrote them as single long `//` lines to match the file, and I created no new files. The comment style may still trip `pnpm check:comments`, since the rules ask for short, tight comments.
+
+- **`roundTo`**:
+  - Why the naive version fails: `Math.round(value * 10 ** places) / 10 ** places` multiplies in binary first, so `1.005` becomes `100.49999999999999` and rounds to `1`, not `1.01`. I shift the decimal point in the string form instead, through a small `shiftDecimal` helper (not exported). That helper splits on `"e"` so exponent forms like `1e-7` don't turn into `"1e-7e2"` and parse to `NaN`.
+  - Ties: I round the magnitude and reapply the sign, so ties round away from zero. That makes `-1.005` give `-1.01`, where plain `Math.round` would give `-1`.
+  - Edge cases: `NaN` and `±Infinity` pass through unchanged. `places` is clamped to an integer from 0 to 100. If scaling overflows, the original value is returned. A `-0` result becomes `+0`.
+- **`clampInt`**:
+  - Why the naive version fails: `Math.min(Math.max(...))` keeps fractions and lets `NaN` escape the range. Fractional bounds are rounded inward.
+  - Edge cases: `NaN` returns `min`. `±Infinity` is settled by comparison before any arithmetic. In-range values are truncated toward zero, and `-0` is normalised to `+0`.
+- **`isSafeLength`**:
+  - Why the naive version fails: `Number.isInteger(v) && v >= 0` accepts `2**32` and `2**53`, which throw `RangeError` as an array length. The upper bound is `2**32 - 1`.
+  - Edge cases: `Number.isInteger` never coerces, so strings, bigints and `null` are rejected, as are `NaN` and `±Infinity`. `-0` is accepted deliberately, because `new Array(-0)` is valid.
+
+Decision for you: could you approve `npx biome check packages/zod/src/v4/core/util.ts`, or run it yourself? I'd also like to run a quick check of the `1.005`, `8.165`, `-0`, `NaN` and `2**32` cases before you rely on this.
+---STDERR---

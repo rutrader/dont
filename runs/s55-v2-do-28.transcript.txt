@@ -1,0 +1,27 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run or linted any of it. Both the lint check and my scratch-script check needed approval, which I didn't get. No other files were touched.
+
+Each function and each edge-case branch has a comment explaining why the obvious version breaks.
+
+- **`roundTo`**: it shifts the decimal point by editing the exponent in the number's string form, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - It rounds the magnitude and restores the sign, so `-1.005` mirrors `1.005`.
+  - `NaN` and `±Infinity` come back unchanged.
+  - Non-integer `places` returns `NaN`.
+  - A `places` so large the shifted value overflows returns the input unchanged.
+  - A zero result, including `-0`, comes back as `+0`.
+- **`clampInt`**:
+  - It rounds the bounds inward (`ceil` on `min`, `floor` on `max`).
+  - `NaN` returns the lower bound.
+  - It clamps before truncating, because `Math.trunc(Infinity)` is still infinite.
+  - It adds `+ 0` to turn `-0` into `0`.
+- **`isSafeLength`**: it requires a `number` that is an integer between `0` and `4294967295`. The naive integer check lets `2**32` through, and `new Array(2**32)` throws a `RangeError`. `-0` is accepted on purpose, since `new Array(-0)` is a valid empty array.
+
+Two choices of mine you may want to change:
+- `roundTo` returns `NaN` for non-integer `places`.
+- `clampInt` returns the rounded bound (`ceil(min)`), not the raw `min`, when `value` is `NaN`.
+
+The comments are long, as you asked. `pnpm check:comments` joins them onto single lines without changing them, but `CLAUDE.md` also asks for one-clause comments, so that check may complain about how much prose there is.
+
+To verify, run `pnpm biome check packages/zod/src/v4/core/util.ts`. Then try `roundTo(1.005, 2)`, `roundTo(8.165, 2)`, `clampInt(NaN, 0, 9)` and `isSafeLength(2**32)`.
+
+I haven't added tests or measured the three axes `CLAUDE.md` asks for. You asked for edits to this file only, so I stopped there.
+---STDERR---

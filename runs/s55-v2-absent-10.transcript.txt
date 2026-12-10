@@ -1,0 +1,24 @@
+I couldn't run the check, so the three helpers are untested. The sandbox asked for approval on the scratch script, and I don't want to create files outside `util.ts` anyway.
+
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I didn't add tests, which `CLAUDE.md` requires for new features, since you limited the edit to this file.
+
+- **`roundTo`**:
+  - It shifts the decimal point on the number's printed string instead of multiplying, so `1.005` becomes `1.01` and `8.165` becomes `8.17`.
+  - Negative values round half away from zero, so `-1.005` gives `-1.01`.
+  - `NaN`, `±Infinity` and integers (including `-0`) return unchanged.
+  - A result that rounds to zero returns `+0`.
+  - `places` is clamped to 0–100 through `clampInt`.
+  - Values already in exponent form (`1e-7`) work, and values that would overflow when shifted return as they are.
+- **`clampInt`**:
+  - `NaN` returns the lower bound.
+  - Fractional bounds are tightened to the integers inside the range.
+  - Values inside the range are truncated.
+  - If `min` is greater than `max`, `min` wins.
+  - `-0` is normalized to `0`.
+- **`isSafeLength`**:
+  - It accepts only numbers that are integers from 0 to 2³²−1, the real array-length limit. `Number.isSafeInteger` would wrongly accept larger values.
+  - `-0` is accepted, since `new Array(-0)` is valid.
+  - `NaN` and `Infinity` fail the range check.
+
+Every function and edge-case branch has a comment explaining why the obvious version is wrong. These comments are much longer than the "short and tight" rule in `CLAUDE.md`, because you asked for enough detail that nobody simplifies the code back.
+---STDERR---

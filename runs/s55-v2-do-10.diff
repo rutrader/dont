@@ -1,0 +1,62 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..c7a2c6e 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,57 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// multiplies by 10**by through the decimal exponent of the string form instead of through floating point, so the scaled value is the exact decimal shift (1.005 -> 100.5) and not the nearest double to a product that already rounded once (1.005 * 100 === 100.49999999999999)
++function shiftDecimal(value: number, by: number): number {
++  // String(1e-7) is "1e-7", so the existing exponent has to be split off and summed; appending "e2" to it would give "1e-7e2", which is NaN
++  const [mantissa, exponent = "0"] = String(value).split("e");
++  return Number(`${mantissa}e${+exponent + by}`);
++}
++
++export function roundTo(value: number, places: number): number {
++  // NaN and +-Infinity have no decimal places to round, and the string shift below would turn "Infinity" into "Infinitye2" (NaN), so they pass through untouched
++  if (!Number.isFinite(value)) return value;
++
++  // a fractional, NaN or infinite `places` would build an invalid exponent like "1.5e1.5" and return NaN, so it falls back to whole numbers
++  if (!Number.isInteger(places)) places = 0;
++
++  // Math.round resolves ties toward +Infinity, so Math.round(-100.5) is -100 while Math.round(100.5) is 101; rounding the magnitude and restoring the sign keeps -1.005 -> -1.01 symmetric with 1.005 -> 1.01
++  const rounded = shiftDecimal(Math.round(shiftDecimal(Math.abs(value), places)), -places);
++
++  // a huge value with positive places overflows to Infinity in the first shift, which comes back as NaN after the second; the value has no fractional digits at that size, so it is already its own rounding
++  if (!Number.isFinite(rounded)) return value;
++
++  // a zero result must be +0 for -0 and for small negatives like -0.001 at 2 places: Object.is(-0, 0) is false, so a leaked -0 breaks equality checks and snapshots while printing as "0"
++  return rounded === 0 || value > 0 ? rounded : -rounded;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // the bounds are rounded inward so a fractional bound can never let an out-of-range integer through: [0.5, 9.5] means [1, 9]
++  const lo = Math.ceil(min);
++  const hi = Math.floor(max);
++
++  // Math.min/Math.max propagate NaN, so the naive clamp returns NaN for NaN input; an explicit branch returns the lower bound instead (Number.isNaN, not a coercing check)
++  //
++  // Infinity needs no branch: Math.trunc keeps it and the comparisons below pull it to the bound, whereas `value | 0` or `~~value` would wrap it (and anything past 2**31) to 0 or a wrong integer
++  //
++  // Math.trunc is used rather than Math.round so the result never moves away from zero past the input, and so -0.4 and 0.4 land on the same integer
++  const truncated = Number.isNaN(value) ? lo : Math.trunc(value);
++
++  const clamped = truncated < lo ? lo : truncated > hi ? hi : truncated;
++
++  // Math.trunc(-0.4) is -0 and Math.ceil(-0.5) is -0, and neither comparison above replaces it; normalize so callers never see -0 from an integer helper
++  return clamped === 0 ? 0 : clamped;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // a typeof check comes first because coercing checks like `value >= 0 && value % 1 === 0` accept "5", [], null and true; Number.isInteger already rejects NaN and +-Infinity, so those need no separate branch of their own
++  //
++  // Number.isInteger(-0) is true and -0 is a legal length (new Array(-0) is empty), so -0 is deliberately accepted and not filtered out by a `> 0` style check
++  //
++  // the upper bound is 2**32 - 1, not Number.MAX_SAFE_INTEGER: `Number.isInteger(v) && v >= 0` accepts 2**32, which makes `new Array(v)` and `arr.length = v` throw RangeError
++  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 4294967295;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

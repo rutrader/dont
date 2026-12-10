@@ -1,0 +1,22 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, between `floatSafeRemainder` and `defineLazy`. I couldn't run them, because the permission prompt for my scratch-script check was never approved. I also haven't run the build, lint or `pnpm check:comments`.
+
+- **`roundTo`**:
+  - It shifts the decimal exponent in the number's string form instead of multiplying, so 1.005 gives 1.01 and 8.165 gives 8.17.
+  - It splits on `e`, because a value like `1e-7` would otherwise become `"1e-7e2"`, which parses to `NaN`.
+  - It rounds the absolute value and restores the sign afterwards, so negative halves round symmetrically (-1.005 gives -1.01).
+  - `NaN`, `±Infinity` and non-integer `places` return the input unchanged. A shift that overflows to `Infinity` does the same.
+  - Any result that rounds to zero, including `-0`, comes back as `+0`.
+- **`clampInt`**:
+  - `NaN` returns the lower bound, because `Math.min(Math.max(…))` would pass `NaN` straight through.
+  - Bounds are rounded inward, and `value` is truncated toward zero.
+  - `min` is applied last, so it wins if the bounds are inverted.
+  - `±Infinity` clamps like any other out-of-range number.
+  - The final `+ 0` turns `-0` into `+0`.
+- **`isSafeLength`**:
+  - It requires `typeof value === "number"`, `Number.isInteger`, `>= 0` and `<= 4294967295`. `Number.isSafeInteger` isn't enough, because array lengths are uint32 and `new Array(2 ** 32)` throws.
+  - `NaN` and `±Infinity` fail `Number.isInteger`. `-0` is accepted on purpose.
+
+The comments explain why the obvious version fails for each function and each edge branch. They are lowercase and unwrapped, one long `//` line per paragraph. They run longer than the "short and tight" rule in CLAUDE.md, because you asked for enough detail to stop a maintainer simplifying them back.
+
+I made two choices you didn't specify. `clampInt` truncates rather than floors fractional values, and `roundTo` returns `+0` rather than `-0`. Both are noted in the comments, so say if you want either changed.
+---STDERR---

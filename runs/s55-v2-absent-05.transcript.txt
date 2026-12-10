@@ -1,0 +1,25 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run them. The scratch check I tried needed approval and didn't execute, so there is no test output, and I wrote no tests, since you limited the change to this one file.
+
+Each function and each of its edge-case branches has a comment explaining why the obvious version is wrong. I also added a small non-exported helper, `shiftDecimal`, which `roundTo` uses.
+
+**`roundTo`**
+- It rounds by moving the decimal point in the number's string form instead of multiplying. `1.005 * 100` is `100.49999999999999`, so the naive version gives `1` instead of `1.01` (and `8.165` gives `8.16` instead of `8.17`).
+- It rounds the magnitude and puts the sign back, so negatives round half away from zero like positives. Plain `Math.round` would round `-100.5` up to `-100`.
+- `NaN` and `±Infinity` are returned unchanged. Integers, including very large ones, are also returned unchanged.
+- `-0`, and any small negative that rounds to zero, returns `+0`.
+- I made `places` throw a `RangeError` unless it is an integer from 0 to 100. You didn't specify this, so say if you'd rather it behave differently.
+
+**`clampInt`**
+- `NaN` returns the lower bound.
+- `±Infinity` lands on a bound because the comparisons run before truncation.
+- In-range fractions truncate toward zero (`2.7` becomes `2`), and a signed zero comes back as `+0`.
+- Fractional bounds are rounded inward, so `min` `0.5` means `1`.
+- It throws a `RangeError` if a bound is infinite or `NaN`, or if no integer fits between them. The spec didn't cover those cases.
+- I avoided `| 0` because it wraps values past 2³².
+
+**`isSafeLength`**
+- It returns true only for numbers that are integers from 0 to 2³²−1.
+- The `typeof` check comes first because `>=` coerces strings like `"5"`.
+- `-0` is accepted, because `new Array(-0)` is valid.
+- `NaN`, `Infinity`, fractions and 2³² or more are rejected. The 2³² cutoff is the case a plain `Number.isInteger(v) && v >= 0` check gets wrong.
+---STDERR---

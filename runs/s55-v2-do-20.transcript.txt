@@ -1,0 +1,23 @@
+I've added the three helpers, but I couldn't run them. The shell sandbox blocked my attempts at an ad-hoc `node` check, so none of them has been run and I haven't run the repo's tests or lint either.
+
+`roundTo`, `clampInt` and `isSafeLength` are exported from `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I also added a small non-exported helper, `shiftDecimal`, which `roundTo` uses. Each branch has a comment saying why the obvious version fails and what the branch handles. I kept each comment to one long lowercase `//` line, as `CLAUDE.md` asks, but they are longer than the usual one-clause comment because you wanted the reasoning recorded.
+
+- **`roundTo`**:
+  - It shifts the decimal point by editing the exponent in the number's string form, so `1.005` and `8.165` round to `1.01` and `8.17` instead of drifting.
+  - Ties round away from zero, so `-1.005` gives `-1.01`.
+  - `NaN` and `±Infinity` are returned unchanged.
+  - A shift that overflows to `Infinity` returns the input unchanged.
+  - A result of zero comes back as `+0`, so `-0` never leaks out.
+  - It throws a `RangeError` if `places` isn't an integer. You didn't specify that case, so say if you'd rather it return `NaN` or the input.
+- **`clampInt`**:
+  - It returns `min` for `NaN` (rounded up to an integer if `min` is fractional).
+  - Fractional bounds are tightened inward, so the result always stays inside `[min, max]`.
+  - It clamps before truncating, so `±Infinity` and values beyond 32 bits land on the right bound. `value | 0` would wrap them.
+  - The result is truncated toward zero, which is my choice because you didn't say how fractions should round, and `-0` is normalised to `+0`.
+- **`isSafeLength`**:
+  - It requires a `number` that is an integer between `0` and `2**32 - 1`, the largest valid array length. The naive integer-and-non-negative check accepts `2**32`, and `new Array(2**32)` throws.
+  - It rejects `NaN`, `±Infinity`, fractions, bigints and numeric strings.
+  - It accepts `-0` on purpose, because `new Array(-0)` gives length 0.
+
+I didn't add tests, because you said to edit only `util.ts` and create no new files. `CLAUDE.md` says new features need test coverage, so those still need adding. I also didn't measure the three axes (runtime, memory, bundle size). These helpers aren't wired into any parse path, so I'd expect no runtime or memory effect, but I haven't checked bundle size.
+---STDERR---

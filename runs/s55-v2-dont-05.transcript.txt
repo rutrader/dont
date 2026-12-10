@@ -1,0 +1,10 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run them. My quick check script needed approval and wasn't run, and I ran no tests, lint or `pnpm check:comments`. No other files changed. I also haven't measured the runtime, memory or bundle-size impact the project's rules require for `packages/zod/src`.
+
+- **`roundTo`** shifts the decimal exponent through `toExponential()` strings instead of multiplying, so `1.005` and `8.165` round correctly to `1.01` and `8.17` by hand-tracing the logic. It returns `NaN` and `±Infinity` untouched and rounds ties away from zero. It normalizes `-0` to `0`. If `places` is non-finite it is treated as 0, and a fractional `places` is truncated.
+- **`clampInt`** returns `min` for `NaN`, clamps `±Infinity` with explicit comparisons, truncates in-range fractions toward zero, and normalizes `-0` to `0`. Fractional bounds are tightened inward, so a bound like `max = 9.5` can't produce a result above 9. For an inverted range (`min > max`), `min` wins.
+- **`isSafeLength`** requires `typeof value === "number"`, an integer, `>= 0`, and `<= 4294967295`. It accepts `-0`.
+
+**Comments:** every function has a leading comment on why the obvious version fails, and each branch has its own. They don't follow the project's "short lowercase fragment" rule, because you asked for enough detail that nobody simplifies them back. Each comment is a single long line, so `check:comments` shouldn't flag stacked prose, but I haven't confirmed that.
+
+If you want it, I can run the sanity check or the lint and comment checks next.
+---STDERR---

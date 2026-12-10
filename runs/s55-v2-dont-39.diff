@@ -1,0 +1,55 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..8b9993c 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,50 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// moves the decimal point via the exponent so no binary multiply/divide happens; splitting on "e" keeps already-exponential strings like "1e-7" or "1e+21" parseable
++function shiftDecimal(value: number, places: number): number {
++  const [mantissa, exponent = "0"] = String(value).split("e");
++  return Number(`${mantissa}e${+exponent + places}`);
++}
++
++export function roundTo(value: number, places: number): number {
++  // NaN and ±Infinity have no decimal places to round, and shiftDecimal would build "Infinitye2" and return NaN for Infinity, so pass them through untouched
++  if (!Number.isFinite(value)) return value;
++
++  // round the magnitude and restore the sign after, because Math.round breaks ties toward +Infinity (Math.round(-2.5) is -2) which would make -1.005 and 1.005 round asymmetrically
++  // `Math.round(value * 10 ** places) / 10 ** places` is wrong because 1.005 * 100 is 100.49999999999999 (-> 1) and 8.165 * 100 is 816.4999999999999 (-> 8.16): the double nearest 1.005 is slightly below it and the multiply rounds again, so the tie is lost before Math.round sees it; the decimal string "1.005e2" parses to exactly 100.5 and rounds correctly
++  const shifted = Math.round(shiftDecimal(Math.abs(value), places));
++
++  // a huge `places` overflows the shift to Infinity, which means `value` has no digits that fine to remove, so returning it as-is is the correct answer
++  if (!Number.isFinite(shifted)) return value;
++
++  const result = shiftDecimal(shifted, -places);
++
++  // return +0 for anything that rounds to zero, because the sign restore below would turn it into -0 for inputs like -0.001 and -0 itself, and -0 fails Object.is/toEqual against 0 even though it prints as "0"
++  if (result === 0) return 0;
++  return value < 0 ? -result : result;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // must be explicit: NaN fails every comparison, so Math.min/Math.max return NaN and the naive `Math.min(Math.max(value, min), max)` leaks NaN out of a function that promises an in-range integer
++  if (Number.isNaN(value)) return min;
++
++  // Infinity needs no special case here because the comparison clamps it to min/max before it is truncated, and truncating it first would be wrong because Math.trunc(Infinity) is not an integer in the range
++  const clamped = value < min ? min : value > max ? max : value;
++
++  // the naive clamp returns fractions (2.7 stays 2.7), which are not in an integer range; truncate after clamping so bounds are respected, and `+ 0` turns the -0 from Math.trunc(-0.5) or a -0 bound into 0, since -0 is observable via Object.is and 1 / x
++  return Math.trunc(clamped) + 0;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // the typeof check keeps coercion out: the global isFinite/isInteger accept "5" and `value >>> 0 === value` throws a TypeError on bigint, while Number.isInteger alone already rejects non-numbers, NaN and ±Infinity but is kept explicit for the reader
++  if (typeof value !== "number" || !Number.isInteger(value)) return false;
++
++  // the naive `Number.isInteger(value) && value >= 0` is wrong because 2 ** 32 and above are integers that are not valid array lengths (the maximum is 2 ** 32 - 1 and `new Array(2 ** 32)` throws RangeError), so the upper bound is required, and Number.MAX_SAFE_INTEGER is the wrong bound for the same reason
++  // -0 passes the `>= 0` check on purpose: it is a valid length equal to 0 (`new Array(-0)` is `[]`), and rejecting it would make results of arithmetic like `0 * -1` spuriously invalid
++  return value >= 0 && value <= 4294967295;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

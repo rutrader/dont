@@ -1,0 +1,15 @@
+I couldn't run the checks, because the shell asked for approval on both biome and tsc and I can't grant it. The three helpers are written in `packages/zod/src/v4/core/util.ts`, but none of the code has been run, type-checked or linted.
+
+I added them just before `defineLazy`, next to `floatSafeRemainder`. Each function and each edge-case branch has a comment explaining why the naive version fails. I kept every comment to one long lowercase `//` line, as `CLAUDE.md` asks. I didn't create any files, and I didn't add tests, which `CLAUDE.md` says a new feature needs.
+
+- **`roundTo`** shifts the decimal point through the number's string form, so `1.005` and `8.165` round to `1.01` and `8.17`.
+  - It handles exponent-form strings like `1e-7`, and returns the input unchanged for `NaN`, `±Infinity`, and a `places` that is fractional or overflows the double range.
+  - Ties round away from zero, so `-1.005` gives `-1.01`. `Math.round` would round it up to `-1`, and I chose the symmetric behaviour. This is my own decision, not something you specified.
+  - `-0` comes back as `0`.
+- **`clampInt`** truncates `value` toward zero, and returns `ceil(min)` for `NaN`. It tightens non-integer bounds inward, so the result is always an integer inside your range. It returns `0` rather than `-0`. If `min > max`, `min` wins.
+- **`isSafeLength`** accepts only a `number` that is an integer from `0` to `4294967295`. It rejects strings, `NaN`, `Infinity` and fractions. It accepts `-0`, because `new Array(-0)` is a valid empty array.
+
+I haven't checked the "three axes" numbers (speed, memory, bundle size) that `CLAUDE.md` asks for on `packages/zod/src` changes. These are standalone functions that nothing calls yet, so they should only add bundle bytes if something imports them.
+
+To verify, run `npx biome check packages/zod/src/v4/core/util.ts` and `npx tsc --noEmit -p packages/zod`. I'd also run a quick check of the helpers, using values like `1.005`, `8.165`, `-0.001`, `1e21`, `NaN` and `4294967296`.
+---STDERR---

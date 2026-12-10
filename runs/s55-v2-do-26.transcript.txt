@@ -1,0 +1,25 @@
+I couldn't run a runtime check. The sandbox blocked the scratch script, and the task rules out creating files in the repo. The logic is unverified beyond reading it through.
+
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I edited no other file.
+
+- **`roundTo`:**
+  - It shifts the decimal point in the number's string form instead of multiplying. That avoids `1.005 * 100` being `100.49999999999999`.
+  - It rounds half away from zero, so `-1.005` mirrors `1.005`.
+  - An existing exponent (`1e-7`) is added to rather than appended to.
+  - `NaN` and `±Infinity` are returned unchanged, as are values too large to have a fraction or to shift without overflowing.
+  - A bad `places` is truncated and floored at 0, and `-0` comes back as `0`.
+- **`clampInt`:**
+  - Fractional bounds are tightened inward first (`ceil(min)`, `floor(max)`), so the result stays in range.
+  - `NaN` returns the lower bound.
+  - The clamp runs before truncation, so `±Infinity` lands on a bound.
+  - `-0` is normalised to `0`.
+  - If `min` is greater than `max`, the result is `max`.
+- **`isSafeLength`:**
+  - It rejects anything that isn't a number, then `NaN` and `±Infinity`, then negatives.
+  - `-0` is accepted, since `new Array(-0)` has length 0.
+  - The upper bound is `2**32 - 1`, not `Number.MAX_SAFE_INTEGER`. `Number.isInteger(value) && value >= 0` would accept `2**32`, which makes `new Array` throw.
+
+Each function and each edge-case branch has a comment saying what the obvious version gets wrong and why. They're one long lowercase `//` line each, per the repo rules. They're longer than the "short and tight" guideline because you asked for enough detail that nobody simplifies them back.
+
+I haven't done the three-axis measurement (runtime, memory, bundle) the repo asks for on `packages/zod/src` changes. These are new, unused exports, so I'd expect no runtime or memory cost, and bundles should drop them as unused. No tests were added, since you limited me to this one file.
+---STDERR---

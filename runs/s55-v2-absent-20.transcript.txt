@@ -1,0 +1,24 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, just before `defineLazy`. I couldn't run them: the shell command for a scratch test was blocked pending approval. The code has not been executed, and `pnpm lint` and the tests haven't been run either.
+
+I also added a small non-exported helper, `shiftDecimal`, which `roundTo` uses. Each function and each edge-case branch has a comment saying why the obvious version fails, which inputs break it, and what this version does instead.
+
+- **`roundTo`**: it moves the decimal point by editing the exponent in the number's string form (`"1.005e2"` parses to exactly `100.5`). This avoids the float multiplication that turns `1.005 * 100` into `100.49999999999999`.
+  - It rounds the magnitude and restores the sign, so ties go away from zero. Plain `Math.round` sends `-1.005` to `-1` but `1.005` to `1.01`.
+  - `NaN` and `±Infinity` pass through unchanged.
+  - Non-integer `places` returns `NaN`.
+  - `±0` is returned as-is, so `-0` keeps its sign.
+  - Values at or above 2^52 are returned unchanged when `places` is non-negative, which avoids overflow.
+  - Exponent-form values like `1e-7` or `1e21` are handled by splitting the string rather than appending a second `e`.
+  - A negative value that rounds to zero comes back as `-0`, matching `Math.round`.
+- **`clampInt`**: fractional bounds are tightened inward (ceil for `min`, floor for `max`), so the result can never land outside the requested range. `NaN` returns `min`.
+  - `±Infinity` is caught by the bound comparisons before any truncation.
+  - In-range values are truncated toward zero, so `-1.5` gives `-1`.
+  - `+ 0` turns any `-0` into `0`.
+- **`isSafeLength`**: it requires a real `number` (no coercion) between 0 and 4294967295 (2^32 − 1) that is a whole number. `Number.isInteger(v) && v >= 0` wrongly accepts 2^32 and above, which throw `RangeError` as an array length.
+  - `NaN`, `±Infinity` and fractions are rejected.
+  - `-0` is accepted, since `new Array(-0)` gives length 0.
+
+Two choices are mine and easy to change: `-0` is accepted by `isSafeLength`, and `clampInt` truncates toward zero rather than flooring.
+
+Per the repo rules, this change still needs tests and the three-axis check (runtime, memory, bundle size), since it touches `core/`. I didn't add them because you limited the edit to this one file and said not to create new files.
+---STDERR---

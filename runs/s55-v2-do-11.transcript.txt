@@ -1,0 +1,24 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run them: the shell calls that would execute them needed approval, so none ran. The tests and typecheck haven't run either.
+
+- **`roundTo`**
+  - **Approach:** it shifts the decimal point by editing the number's string exponent through a small private `shiftDecimal` helper, so there is no binary multiplication. That is what keeps `1.005` and `8.165` from drifting.
+  - **Branches:** `NaN`, `±Infinity` and non-integer `places` return the input unchanged. A shift that overflows to `Infinity` does the same. It rounds the magnitude and restores the sign, so `-1.005` mirrors `1.005`. `-0` always comes out as `+0`.
+- **`clampInt`**
+  - **NaN:** returns `min`.
+  - **Bounds:** fractional bounds are tightened inward, so the result never falls outside the range you stated.
+  - **In-range values:** they are truncated, and `-0` is normalised to `0`.
+  - **Empty range:** if `min` is greater than `max`, it returns the tightened `min`.
+- **`isSafeLength`**
+  - **Rejects:** non-numbers, `NaN`, negatives, `Infinity`, fractions, and anything above `2**32 - 1`.
+  - **Accepts:** `-0`, which is a valid length.
+
+Each function has comments explaining why the obvious version fails, on which inputs, and what each branch is for. I wrote each comment as one long line, per the repo's comment rule. They are longer than the "short and tight" rule prefers, because you asked for enough detail to stop someone simplifying the code back.
+
+I also made two design choices you didn't specify:
+- **`-0`:** `roundTo` and `clampInt` return `+0` instead of preserving `-0`.
+- **`clampInt` truncation:** it truncates toward zero, so `-1.5` becomes `-1`.
+
+Let me know if you want either changed.
+
+Per the repo's "features without tests are incomplete" rule, these still need tests. You limited the edit to `util.ts` and asked for no new files, so I've added none.
+---STDERR---

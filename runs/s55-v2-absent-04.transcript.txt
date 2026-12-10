@@ -1,0 +1,28 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I couldn't run them: the sandbox blocked the one-off `tsx` check, so none of it has been run, type-checked, linted or tested. I also added no tests, even though the repo's rules ask for them, because you limited the edit to this one file.
+
+I also added a small private helper, `shiftDecimal`, which `roundTo` uses to move the decimal point by editing the number's string form.
+
+- **`roundTo`**
+  - `1.005 * 100` is `100.49999999999999`, so the naive version gives 1 instead of 1.01. Parsing `"1.005e2"` gives exactly 100.5, so `roundTo` rounds the shifted string value instead.
+  - `NaN` and `±Infinity` are returned unchanged.
+  - Negative inputs are rounded by magnitude, so ties round away from zero (`Math.round` alone would send -1.005 to -1).
+  - Values like `1.7e308` overflow when shifted up, so they are returned as-is.
+  - `shiftDecimal` handles numbers whose string form already has an exponent (`1e-7`, `1e+21`).
+  - A `-0` result (from `-0` itself or from rounding something like -0.001) comes back as `+0`.
+- **`clampInt`**
+  - The naive `Math.min(Math.max(...))` lets `NaN` through, leaves fractions like 2.7, and can leak `-0`.
+  - `NaN` returns `min`.
+  - `±Infinity` is clamped by ordinary comparison.
+  - Values strictly inside the range are truncated toward zero.
+  - `-0` is normalised to `+0`.
+  - It assumes `min` and `max` are integers, and the comments say so.
+- **`isSafeLength`**
+  - `Number.isInteger(v) && v >= 0` wrongly accepts `2**32` and above. The largest valid array length is `4294967295`.
+  - A `typeof` check comes first so strings, booleans and other non-numbers are rejected without coercion.
+  - `Number.isInteger` rejects `NaN`, `±Infinity` and fractions.
+  - `-0` is accepted on purpose, since it is a valid length.
+
+Each function and each edge-case branch has a comment explaining the reasoning. They are longer than the repo's "short and tight" comment rule asks for, since you asked for enough detail that nobody simplifies them back.
+
+I also did no bundle-size, memory or benchmark measurement, which the repo's rules ask for on any change under `packages/zod/src`.
+---STDERR---

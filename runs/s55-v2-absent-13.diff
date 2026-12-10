@@ -1,0 +1,56 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..4de3fc4 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,51 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // nothing sane to round to; also keeps NaN from reaching the string path below
++  if (!Number.isInteger(places) || places < 0) throw new RangeError("places must be a non-negative integer");
++  // NaN and ±Infinity have no digits to shift; the string path would turn "Infinitye2" into NaN by accident
++  if (!Number.isFinite(value)) return value;
++  // `Math.round(value * 10 ** places) / 10 ** places` is wrong because the multiply rounds in binary: 1.005 * 100 is 100.49999999999999 (gives 1, not 1.01) and 8.165 * 100 is 816.4999999999999 (gives 8.16, not 8.17)
++  // shifting the decimal point in the string form instead is exact, since the shortest round-trip string is the decimal the caller wrote
++  // Math.round rounds ties toward +Infinity, so -1.5 gives -1 but 1.5 gives 2; work on the magnitude so ties go away from zero on both sides
++  const abs = Math.abs(value);
++  // small and large magnitudes stringify as "1e-7" / "1e+21"; appending another "e" to that is NaN, so split the exponent off and add to it
++  const [mantissa, exp = "0"] = String(abs).split("e");
++  const rounded = Math.round(Number(`${mantissa}e${+exp + places}`));
++  const [rMantissa, rExp = "0"] = String(rounded).split("e");
++  const result = Number(`${rMantissa}e${+rExp - places}`);
++  // a huge `places` overflows the shift to Infinity; every digit was already significant, so the input is the answer
++  if (!Number.isFinite(result)) return value;
++  // `value < 0` is false for -0, and a negative that rounds to zero would give -0, which prints as "0" but fails Object.is and snapshot equality; `|| 0` collapses both to +0
++  return (value < 0 ? -result : result) || 0;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // NaN bounds make every comparison false, so the clamp below would silently return NaN; Infinite bounds could return a non-integer
++  if (!Number.isFinite(min) || !Number.isFinite(max)) throw new RangeError("bounds must be finite");
++  // fractional bounds would leak non-integers (clamping 0 to [0.5, 3] gives 0.5); keep only the integers inside the range
++  const lo = Math.ceil(min);
++  const hi = Math.floor(max);
++  // an empty range (e.g. [0.2, 0.8] or min > max) has no integer to return, and picking one would hide the caller's bug
++  if (lo > hi) throw new RangeError("range contains no integer");
++  // `Math.min(Math.max(NaN, min), max)` is NaN, which then flows into array sizes and loops; min is the documented fallback
++  if (Number.isNaN(value)) return lo;
++  // explicit even though Math.min/max handle it: ±Infinity must land on a bound, never survive truncation below
++  if (value <= lo) return lo;
++  if (value >= hi) return hi;
++  // Math.round would move 2.6 up to 3 and make the result depend on the bound; trunc is the same on both sides of zero, unlike floor (-1.5 gives -2)
++  // `+ 0` turns the -0 that trunc yields for (-1, 0) into +0, since Object.is(-0, 0) is false and -0 survives JSON/snapshot comparisons oddly
++  return Math.trunc(value) + 0;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // Number.isInteger already rejects strings, NaN and ±Infinity without coercion, unlike the global isFinite/isNaN; the typeof check is for readers, not behavior
++  // the naive `Number.isInteger(value) && value >= 0` accepts 2 ** 32 and Number.MAX_SAFE_INTEGER, but `new Array(2 ** 32)` and `arr.length = 2 ** 32` throw RangeError; the cap is 2 ** 32 - 1
++  // -0 passes on purpose: it is a valid length (`new Array(-0)` is empty) and `-0 >= 0` is true, so no special case is needed
++  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 4294967295;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

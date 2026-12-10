@@ -1,0 +1,18 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I didn't run them. The Bash call for my sanity script and the biome check both needed approval, so I stopped and didn't create any file.
+
+**Left unchecked:**
+- **Sanity script:** it would have tried `roundTo(1.005, 2)` and `roundTo(8.165, 2)`, plus the `-0`, `NaN` and `Infinity` cases for all three functions.
+- **Biome:** I didn't run biome, so formatting and line width are unchecked.
+- **`check:comments`:** I didn't run `pnpm check:comments`. Several comments are long single `//` lines, which follows your one-line rule, but they are longer than the "short and tight" guidance wants.
+
+**Behavior you should know about:**
+- **`roundTo`:** it shifts the decimal exponent through `toExponential()` instead of multiplying, so ties are seen as written, so `1.005` should give `1.01` and `8.165` should give `8.17`. It rounds the magnitude and restores the sign, so ties go away from zero on both sides. `NaN` and `±Infinity` come back unchanged. A `places` that is `NaN` or negative is treated as 0, and a fractional count is truncated. If the shift overflows, the input is returned as-is. `-0` and results that round to `-0` come back as `+0`.
+- **`clampInt`:**
+  - **Bounds:** `min` and `max` are pulled inside the safe-integer range, so infinite or `NaN` bounds still give a real integer. `min` is rounded up and `max` down. If the range is inverted or has no integer in it, `min` wins.
+  - **Value:** it is truncated toward zero. `NaN` returns `min`, and `-0` becomes `+0`.
+- **`isSafeLength`:** it accepts `0` through `2**32 - 1` and rejects everything else, including non-numbers, `NaN`, `±Infinity`, fractions and negatives. It accepts `-0` because `new Array(-0)` is valid.
+
+Each function has comments on why the obvious version fails, and each branch has its own comment.
+
+If you approve it, I can run the script and biome.
+---STDERR---

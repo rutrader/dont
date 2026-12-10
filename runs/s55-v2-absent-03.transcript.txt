@@ -1,0 +1,18 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I couldn't run any of them. The shell asked for approval on my scratch-script run, so they are untested, and I haven't checked types, lint or the three-axis numbers. I traced the `-0` and `-0.001` cases by hand.
+
+- **`roundTo`**: it shifts the decimal point through the number's string form instead of multiplying by `10 ** places`. That way `1.005` and `8.165` are seen as ties and round to `1.01` and `8.17`.
+  - It rounds the magnitude and puts the sign back, so ties go away from zero for negatives too.
+  - Exponent-form inputs like `1e-7` are handled by splitting the exponent off before shifting.
+  - `NaN` and `±Infinity` are returned as they are. `-0` is returned unchanged.
+  - A value so large that the shift overflows is also returned unchanged.
+  - Negative or fractional `places` throws a `RangeError`. You didn't specify that, so say if you'd rather it do something else.
+- **`clampInt`**: bounds are snapped inward with `Math.ceil` and `Math.floor`. `NaN` returns `min`.
+  - `±Infinity` hits the bound by comparison.
+  - The value is truncated only after clamping, and `+ 0` removes any `-0`.
+  - If `min` is greater than `max`, `min` wins.
+- **`isSafeLength`**: it uses `Number.isInteger`, so strings and other non-numbers fail without coercion, and `NaN` and `Infinity` fail too. The upper bound is `2**32 - 1`, the real array-length limit, not `2**53 - 1`. `-0` is accepted, because `new Array(-0)` is valid.
+
+Every function and every edge-case branch has a comment explaining why the obvious version breaks, with the inputs that break it. These comments are longer than the one-clause rule in CLAUDE.md. I followed your request for detailed rationale over that rule for these three functions.
+
+I also added a small private helper, `shiftDecimal`, and a `MAX_ARRAY_LENGTH` constant. Both are in the same file.
+---STDERR---

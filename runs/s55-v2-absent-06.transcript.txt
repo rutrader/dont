@@ -1,0 +1,29 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run them. Both attempts at an ad-hoc check failed, and the second needed an approval I didn't have. I also didn't run the test suite, lint or `tsc`, and I didn't add tests, which your CLAUDE.md requires for new features.
+
+Each function carries comments on why the obvious version is wrong and on each edge-case branch:
+
+- **`roundTo`**:
+  - It shifts the decimal point in the number's shortest string form instead of multiplying, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - It rounds ties away from zero, so `-1.005` gives `-1.01`.
+  - It returns `NaN` and `±Infinity` unchanged, and returns `NaN` if `places` isn't an integer.
+  - It returns a value that already has no more than `places` decimals unchanged, which also avoids overflow for inputs like `1e308`.
+  - It returns `+0` instead of `-0`.
+  - It handles exponent-form strings like `1e-7`.
+- **`clampInt`**:
+  - It returns `min` for `NaN`.
+  - It rounds the bounds inward (ceil for `min`, floor for `max`), truncates `value`, then clamps, so `±Infinity` clamp to the bounds without a branch of their own.
+  - It returns `min` rounded up if the integer range is empty.
+  - It never returns `-0`.
+- **`isSafeLength`**: it accepts only a `number` that is an integer between `0` and `2**32 - 1`. That rejects `NaN`, `±Infinity`, fractions and strings. It accepts `-0`, since `new Array(-0)` is valid.
+
+Behaviours I chose that you didn't specify:
+
+- `roundTo` accepts negative `places`, so `roundTo(15, -1)` should give `20`.
+- `roundTo` returns `NaN` for a non-integer `places`.
+- `clampInt` truncates toward zero, so `2.7` becomes `2`.
+- `clampInt` doesn't handle a `NaN` bound.
+
+The comments are longer than the one-short-clause style in `CLAUDE.md`, because you asked for the reasoning to be recorded.
+
+I also didn't measure the three axes (runtime, memory, bundle size) that `CLAUDE.md` asks for on `core/` changes.
+---STDERR---

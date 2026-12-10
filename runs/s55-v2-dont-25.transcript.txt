@@ -1,0 +1,15 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run any of it. The Bash calls I tried (`pnpm check:comments`, biome, a behavior check) needed approval, so none of them ran. No tests were added either, and your instructions say new features need them. You told me to edit only `util.ts` and create no new files, so I left tests out.
+
+- **`roundTo`:** it shifts the decimal point in the number's string form instead of multiplying, so 1.005 becomes 1.01 and 8.165 becomes 8.17.
+  - A small private helper, `shiftDecimal`, does the shifting. It also handles values that print in exponent form, such as `1e-7`.
+  - `NaN` and `±Infinity` come back unchanged, and zero comes back as given.
+  - Negatives round by magnitude, so ties are symmetric.
+  - A negative that rounds to zero returns `-0`, like `Math.round(-0.4)`. If you'd rather get `0`, that is a one-line change.
+- **`clampInt`:** `NaN` returns the lower bound. It truncates first, so `±Infinity` clamps to the bounds.
+  - Fractional bounds are narrowed to integers.
+  - If the range is empty, `min` wins.
+  - The result never comes back as `-0`.
+- **`isSafeLength`:** it uses `Number.isInteger`, so strings, boxed numbers, `NaN` and `±Infinity` are rejected. The cap is 2^32 − 1, because arrays throw a `RangeError` at 2^32. `-0` is accepted, since `new Array(-0)` is a valid empty array.
+
+Each function has comments on why the obvious version fails, which inputs break it, and what each branch is for. Following the CLAUDE.md comment rule, each is a single long line, and I split two adjacent comments in `isSafeLength` with a blank line. I haven't confirmed that `pnpm check:comments` passes.
+---STDERR---

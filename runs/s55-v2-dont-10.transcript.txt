@@ -1,0 +1,31 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, but I haven't run any of it. The shell asked for approval on every check I tried, including the quick script run and the biome lint. Nothing is tested, linted or measured. I added no tests or bundle/perf numbers; you asked for none, but CLAUDE.md requires both for `src` changes.
+
+The three exports sit just before `const EVALUATING`, next to `floatSafeRemainder` and `defineLazy`. I also added one private helper, `shiftDecimal`, which `roundTo` uses.
+
+- **`roundTo`**:
+  - It shifts the decimal point in the number's string form instead of multiplying in binary. `1.005 * 100` is `100.49999999999999`, so the naive version gives `1` instead of `1.01`. The string shift gives `1.01`, and `8.165` should come out as `8.17`.
+  - Exponent-form inputs (`1e-7`, `1e21`) are handled by adding to the existing exponent.
+  - Halves round away from zero for both signs.
+  - `NaN` and `±Infinity` are returned unchanged.
+  - If the shift overflows to `Infinity`, it returns the input.
+  - `-0` is normalized to `+0`.
+- **`clampInt`**:
+  - It tightens fractional bounds inward, so the result stays in range.
+  - `NaN` returns the lower bound.
+  - It clamps before truncating, so `±Infinity` collapses onto a bound.
+  - `-0` is normalized to `+0`.
+- **`isSafeLength`**:
+  - It rejects non-numbers.
+  - It rejects `NaN` explicitly.
+  - It rejects anything above `4294967295`, which also excludes `Infinity`.
+  - It accepts `-0`, because `new Array(-0)` is valid.
+
+I wrote each comment as one long lowercase line rather than stacking prose across `//` lines, since `pnpm check:comments` rejects stacked lines. They are longer than the "short and tight" rule in CLAUDE.md, because you asked for the full reasoning on every branch. The existing `floatSafeRemainder` comment is similarly long.
+
+Three behaviors you didn't specify, so check them:
+- `clampInt` truncates toward zero, so `2.7` becomes `2`.
+- If `min` is greater than `max`, `clampInt` returns the upper bound.
+- `roundTo` assumes `places` is an integer. A fractional `places` gives `NaN`.
+
+If you approve a run, `pnpm exec biome check packages/zod/src/v4/core/util.ts` is the lint check I'd start with.
+---STDERR---

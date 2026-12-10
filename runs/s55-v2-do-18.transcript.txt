@@ -1,0 +1,19 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run or tested any of it. The sandbox blocked my scratch-script check, and both `pnpm biome check` and `pnpm check:comments` needed approval, so I didn't run them. I wrote no scratch file, so nothing new was created. Please run `pnpm biome check packages/zod/src/v4/core/util.ts` and `pnpm check:comments`. I also haven't measured the three axes (runtime, memory, bundle size) that CLAUDE.md asks for on `core/` changes.
+
+Each function and each edge-case branch has a comment recording why the obvious version fails. I kept them as single long lowercase `//` lines to match the repo's comment rules, so they are long.
+
+- **`roundTo`**:
+  - **How it works:** a private `shiftDecimal` helper scales by editing the decimal exponent in the number's string form instead of multiplying. That is how it avoids `1.005 * 100 = 100.49999999999999`.
+  - **Where it differs from the naive version:** it rounds the magnitude and reapplies the sign, so ties go away from zero. `Math.round` alone would turn `-1.005` into `-1`.
+  - **Edge cases:** `NaN` and `±Infinity` return unchanged. Integers with `places >= 0` return early, which also avoids overflow near 2^53. Results that round to zero are normalized from `-0` to `+0`.
+- **`clampInt`**:
+  - **Behaviour:** it returns `min` for `NaN`, truncates toward zero, then clamps to the range. Infinite values land on a bound, and `-0` is normalized to `+0`.
+  - **Assumption:** `min` and `max` are finite integers. With an `Infinity` bound the result would not be an integer.
+  - **When `min > max`:** `max` wins.
+- **`isSafeLength`**:
+  - **How it works:** it checks `typeof value === "number"`, rejects non-finite values explicitly, then tests `value >>> 0 === value`. This catches `2**32`, which the naive `Number.isInteger(v) && v >= 0` accepts but `new Array(2 ** 32)` rejects.
+  - **Why the `typeof` check comes first:** a bigint would throw on `>>>`.
+  - **`-0`:** I made it return true, because `-0` is not negative and assigning it as a length gives 0. If you'd rather reject it, that is a one-line change.
+
+`roundTo` doesn't validate `places`. A non-integer or `NaN` value will produce odd results, so callers should pass an integer.
+---STDERR---

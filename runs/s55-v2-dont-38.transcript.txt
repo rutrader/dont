@@ -1,0 +1,20 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`, and exported all three. Nothing has been run or linted: my sanity script and `pnpm check:comments` were blocked, and the biome check needs your approval. I only fixed one stacked-`//` comment by hand. Run `pnpm check:comments` and `pnpm lint` before committing.
+
+I also added no tests, which the repo rules require. You asked me to edit only `util.ts` and create no files, so tests are still to do.
+
+Each function has a comment above it on why the obvious version fails, plus a comment on every edge-case branch.
+
+- **`roundTo`**: It shifts the decimal point through the string exponent instead of multiplying, so `1.005` and `8.165` round to `1.01` and `8.17`.
+  - `NaN` and `±Infinity` are returned unchanged.
+  - `-0` is returned as `-0`.
+  - Ties round away from zero, because `Math.round(-100.5)` gives `-100` while `Math.round(100.5)` gives `101`.
+  - Values that `toString` writes in exponent form, like `1e-7`, are handled.
+  - A value so large that shifting overflows is returned unchanged.
+  - `places` is clamped to 0–100 through `clampInt`.
+- **`clampInt`**: `NaN` returns `min`, because `Math.max` propagates `NaN` past the clamp. The value is truncated, and fractional bounds are tightened with `ceil` and `floor`. Adding `0` at the end turns any `-0` into `0`. If `min > max`, `max` wins.
+- **`isSafeLength`**: It accepts only a number that is an integer from 0 to 4294967295. `Number.isInteger` and `Number.isSafeInteger` both accept `2 ** 32`, but `new Array(2 ** 32)` throws a `RangeError`. `-0` is accepted on purpose, since `new Array(-0)` has length 0.
+
+Decisions for you:
+- **Tie-breaking in `roundTo`:** `-1.005` rounds to `-1.01`. If you want `Math.round`-style ties instead, say so.
+- **`-0` in `clampInt`:** It returns `0` rather than `-0`. That follows from "clamp into an integer range", but you didn't specify it.
+---STDERR---

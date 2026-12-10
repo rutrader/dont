@@ -1,0 +1,22 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I couldn't run them: the sandbox blocked my scratch-script check, so they're untested. I also didn't run the type-check, lint or `pnpm check:comments`.
+
+Each function has a comment explaining why the obvious version is wrong, and each edge-case branch has its own comment. I also added one small private helper, `shiftDecimal`, which `roundTo` uses to move the decimal point.
+
+- **`roundTo`**
+  - It shifts the decimal exponent on the number's string form instead of multiplying, so `1.005` and `8.165` give `1.01` and `8.17`.
+  - It handles values already in exponent form, such as `1e-7` and `1e21`.
+  - It rounds ties away from zero, so `-1.005` mirrors `1.005`.
+  - `NaN` and `±Infinity` return unchanged. `-0` returns `-0`. A negative value that rounds to zero returns `-0`, matching `Math.round`.
+  - A `NaN` `places` returns `NaN`, and `places` is clamped to ±324.
+- **`clampInt`**
+  - `NaN` returns the lower bound.
+  - It truncates fractions toward zero.
+  - It tightens the bounds to the integers inside them (min rounded up, max rounded down). It never returns `-0`.
+  - If `min` is greater than `max`, it returns `min`.
+  - These last choices, and `-0` below, are my calls where your spec was silent.
+- **`isSafeLength`**
+  - It accepts only primitive numbers that are integers from 0 to `2**32 - 1`, the real array-length limit.
+  - It accepts `-0`, since `new Array(-0)` is valid.
+
+**Comment style conflict:** the repo rules ask for short lowercase comments, while you asked for enough detail that nobody simplifies these back. I kept each comment as a single long `//` line, so they are long. Neither `check:comments` nor the lint run has confirmed they pass.
+---STDERR---

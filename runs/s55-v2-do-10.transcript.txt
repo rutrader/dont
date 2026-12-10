@@ -1,0 +1,21 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run or tested any of them, and I haven't run the comment checker, lint or the build. Bash approval was blocked for those commands.
+
+- **`roundTo`** shifts the decimal point through the number's string form (`"1.005e2"`) instead of multiplying, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - It rounds the absolute value and restores the sign, because `Math.round` sends negative ties toward +∞ and `-1.005` would otherwise round differently from `1.005`.
+  - `NaN` and `±Infinity` pass through unchanged.
+  - A non-integer `places` is treated as 0.
+  - If the shift overflows for a huge value, it returns the input.
+  - A zero result is always `+0`, never `-0`.
+- **`clampInt`** truncates the value, then clamps to the bounds rounded inward (`ceil(min)`, `floor(max)`).
+  - `NaN` returns the lower bound.
+  - `±Infinity` clamps to a bound.
+  - `-0` is normalized to `0`.
+  - I used `Math.trunc` rather than `Math.round`, which you didn't specify.
+- **`isSafeLength`** requires `typeof value === "number"`, an integer, and a value from 0 to `4294967295` (2³²−1). The upper bound is what stops `2**32` and above from being accepted, since `new Array(2**32)` throws. `-0` is deliberately accepted because it's a legal length. `NaN` and `±Infinity` fail `Number.isInteger`.
+
+Every edge-case branch has a comment explaining what the obvious version gets wrong. Each comment is one long lowercase `//` line, per the repo rule. Where two comments sit next to each other, I separated them with a bare `//` so the checker doesn't join them. These comments are longer than "short and tight", since you asked for enough detail to stop a future simplification.
+
+I also added a small private helper, `shiftDecimal`, to do the string-based shift. It's not exported.
+
+Please run `pnpm check:comments` and `pnpm biome check packages/zod/src/v4/core/util.ts`. I haven't weighed the three-axes check (runtime, memory, bundle size) from CLAUDE.md. The new exports sit in `core/`, so that's worth doing before merging.
+---STDERR---

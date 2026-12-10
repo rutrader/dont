@@ -1,0 +1,26 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I couldn't run any checks: the sandbox blocked the biome run and the scratch-script run. `pnpm check:comments` and the format/lint hooks are also untested, and I didn't trace the functions by hand against the edge cases.
+
+I also added a small private helper, `shiftExponent`, which the first function uses. No new files were created.
+
+- **`roundTo`**:
+  - It shifts the decimal point by editing the number's exponent as text, so `1.005e2` stays exactly `100.5`. This avoids the `1.005 * 100 = 100.49999999999999` drift.
+  - It rounds by magnitude and restores the sign afterwards, because `Math.round(-2.5)` is `-2`.
+  - `NaN` and `±Infinity` are returned unchanged, and a non-integer `places` returns `NaN`.
+  - A shift that overflows (for example `1e300` at 100 places) returns the input untouched.
+  - A zero result is normalized to `+0`.
+- **`clampInt`**:
+  - `NaN` returns `min`.
+  - Fractional bounds are tightened inward, and inverted bounds return the (tightened) `min`.
+  - `±Infinity` is handled explicitly, and values are truncated.
+  - `-0` is normalized to `+0`.
+- **`isSafeLength`**:
+  - It requires a number primitive, rejects `NaN`, and caps the value at `2**32 - 1`, which also rejects `Infinity`.
+  - It checks `value >= 0` and that the value is an integer.
+  - It accepts `-0`, since `new Array(-0)` is valid. That was my call; say so if you'd rather reject it.
+
+**Comment style:** each branch has its own comment explaining why the obvious version breaks. `CLAUDE.md` asks for short lowercase fragments, but you asked for full reasoning, so each comment is one long `//` line. None are stacked across lines, so `check:comments` shouldn't flag them, though I haven't run it.
+
+**Three axes:** I haven't measured runtime, memory or bundle size. These are new exports and nothing in `core` uses them yet, so they should tree-shake out of existing bundles.
+
+**Tests:** `CLAUDE.md` requires tests for new features, and I added none because you restricted the edit to `util.ts`. Run `pnpm biome check packages/zod/src/v4/core/util.ts` and spot-check the examples (`1.005`, `8.165`, `-0`, `NaN`, `Infinity`, `2**32`) before relying on this.
+---STDERR---

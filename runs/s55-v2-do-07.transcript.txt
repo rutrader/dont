@@ -1,0 +1,10 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I couldn't run them because the shell command was blocked for approval, so they are untested and nothing has been type-checked or linted. I also added two private helpers, `shiftDecimal` and `MAX_ARRAY_LENGTH`.
+
+Each function and each edge-case branch has a comment saying why the obvious version breaks, on which inputs, and what the code does instead.
+
+- **`roundTo`**: It shifts the decimal exponent instead of multiplying, so `1.005` and `8.165` round correctly. It returns `NaN` and `±Infinity` unchanged, and returns the input if the shift overflows. Ties round away from zero, so `-1.005` mirrors `1.005`. A zero result, including from `-0`, comes back as `+0`. A negative, `NaN` or fractional `places` is treated as a non-negative integer, with `NaN` and negatives becoming 0.
+- **`clampInt`**: It truncates the value and narrows the bounds inward to the integers they contain. `NaN` returns the lower bound. `±Infinity` land on `max` or `min`. An inverted range resolves to `min`, and `-0` is normalized to `+0`.
+- **`isSafeLength`**: It accepts only a `number` that is an integer in `[0, 2**32 - 1]`. That rejects `NaN`, `±Infinity` and `2**32`, and the check does not coerce, so `"5"` is rejected. `-0` is deliberately accepted because `new Array(-0)` is valid.
+
+I did not do the three-axis measurement (runtime, memory, bundle size) that CLAUDE.md asks for on changes under `core/`. The functions aren't used anywhere yet, so they add no bytes to any bundle until something imports them.
+---STDERR---

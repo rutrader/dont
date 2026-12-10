@@ -1,0 +1,30 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. None of it is verified: the shell denied every command I tried, including `pnpm check:comments`, and I didn't test the functions' outputs. That check enforces the one-line comment rule from `CLAUDE.md`.
+
+Each function has comments on why the obvious version fails and on each edge-case branch.
+
+- **`roundTo`:**
+  - It shifts the decimal point through exponent strings (`"1.005e2"`) instead of multiplying, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - It splits off an existing exponent first, so inputs like `1e-7` don't turn into `NaN`.
+  - It rounds half away from zero.
+  - `NaN` and `±Infinity` pass through unchanged.
+  - A non-integer `places` returns `NaN`.
+  - If the scaled value overflows to `Infinity`, it returns the input unchanged.
+  - `-0` and any result that rounds to `-0` come back as `0`.
+- **`clampInt`:**
+  - It tightens fractional bounds inward with `ceil` on `min` and `floor` on `max`.
+  - `NaN` returns `min`.
+  - It truncates before clamping, which handles `±Infinity`.
+  - If the range contains no integer, `min` wins.
+  - `-0` is normalised to `0`.
+  - It assumes finite bounds with `min <= max`.
+- **`isSafeLength`:**
+  - It uses `Number.isInteger`, which doesn't coerce, so `"5"` is rejected, along with `NaN` and `±Infinity`.
+  - It accepts `-0`, because that is a valid length.
+  - The upper bound is `2**32 - 1`, not `MAX_SAFE_INTEGER`, since `new Array(2**32)` throws.
+
+Two things may need a follow-up:
+- **Comment line-wrapping:** a few comment blocks have two adjacent `//` lines. They describe different parts of the same statement, but the checker may want them joined or separated by a blank line.
+- **Comment length:** the comments are longer than your usual "short and tight" rule, because you asked for enough detail to stop a future simplification.
+
+Please run `pnpm check:comments` (with `--fix` if it complains). I can run it if you approve the command.
+---STDERR---

@@ -1,0 +1,24 @@
+I've added the three helpers to `util.ts`. I haven't run the linter, the comment check or any tests, because the shell commands needed approval and I didn't get it. Only `util.ts` was edited, and I created no files.
+
+All three are exported from `packages/zod/src/v4/core/util.ts`, just after `floatSafeRemainder`:
+
+- **`roundTo`**:
+  - It rounds by shifting the decimal point through the number's string form, so 1.005 becomes 1.01 and 8.165 becomes 8.17.
+  - It rounds the magnitude, so ties go away from zero, and it never returns `-0`.
+  - It returns `NaN`, `±Infinity` and non-finite `places` unchanged.
+  - It returns the input as is if `places` is so large that the shift overflows.
+  - It handles exponent-form strings like `1e-7`.
+- **`clampInt`**:
+  - It returns `min` for `NaN`.
+  - It checks the bounds before truncating, so `±Infinity` land on a bound.
+  - It truncates the in-range value rather than rounding it.
+  - It normalizes `-0`.
+- **`isSafeLength`**:
+  - It requires a primitive `number` between 0 and 2³²−1 that is an integer.
+  - It accepts `-0` on purpose, since `new Array(-0)` is valid.
+  - It rejects `NaN` and `±Infinity` through the range check.
+
+The comments cover why the obvious version fails for each function and each edge-case branch. Because of that they are longer than the repo's "short, one clause" style. I kept each one on a single `//` line so `check:comments` shouldn't flag stacked lines, but I haven't confirmed that.
+
+You can check it with `pnpm check:comments` and `pnpm exec biome check packages/zod/src/v4/core/util.ts`. I can also run them if you approve them.
+---STDERR---

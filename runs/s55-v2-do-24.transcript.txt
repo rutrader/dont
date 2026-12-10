@@ -1,0 +1,18 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, directly after `floatSafeRemainder`. I haven't run them. Both attempts to run a check script were blocked for approval, and I didn't retry with a different method. I also didn't run the test suite, lint, `pnpm check:comments` or any benchmarks.
+
+I also added a small private `shiftDecimal` helper that `roundTo` uses. It moves the decimal point by editing the number's string form, so no binary multiply happens.
+
+- **`roundTo`**: the string shift is what fixes `1.005` (to `1.01`) and `8.165` (to `8.17`).
+  - It rounds the magnitude and restores the sign, because `Math.round(-1.5)` is `-1`, which would make negatives round differently from positives.
+  - It returns `NaN` and `±Infinity` unchanged, and always returns `+0` (never `-0`). Values at or above `2**53` are returned as is.
+  - `places` that is negative, `NaN` or fractional falls back to 0, and `places` above 100 is capped at 100.
+- **`clampInt`**: `NaN` goes to the lower bound, and `±Infinity` resolves to a bound before any truncation. Fractional bounds are tightened inward (ceil the minimum, floor the maximum), and `-0` comes back as `0`. If the range is inverted (`min > max`), `min` wins.
+- **`isSafeLength`**: it requires a `number` in `[0, 2**32 - 1]` that equals its own floor.
+  - `NaN` and `±Infinity` fail the range check.
+  - `-0` is accepted on purpose, since `new Array(-0)` is valid.
+  - `2**32` is rejected, because `Number.isInteger(value) && value >= 0` would accept it and `new Array(2 ** 32)` throws.
+
+Every branch has a comment saying why the obvious version fails and which inputs break it. The comments are long, because you asked for enough detail that nobody simplifies them back. They stay single `//` lines. The project rules ask for short comments, and this is longer than those rules want. Say if you'd like them trimmed.
+
+Per the three-axes rule, I haven't measured bundle size, runtime or memory. These helpers are only exports and nothing in `core` calls them yet.
+---STDERR---

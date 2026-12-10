@@ -1,0 +1,20 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, directly after `floatSafeRemainder`. I haven't run them. My test run and the biome check were both blocked for approval, so none of the behavior below is tested. Because I made no other edits, I haven't created any files.
+
+- **`roundTo`**: it shifts the decimal point through exponent strings (`"1.005e2"`) instead of multiplying, so 1.005 gives 1.01 and 8.165 gives 8.17. It also handles these cases:
+  - **Non-finite input**: `NaN` and `±Infinity` are returned unchanged.
+  - **Large values**: anything at or above 2^52 is returned unchanged, since it is already an integer.
+  - **Exponent-form strings**: values like `1e-7`, whose string is already in exponent form, are handled.
+  - **Invalid `places`**: `places` is clamped to 0–100 through `clampInt`, so `NaN` becomes 0.
+  - **Negative numbers**: it rounds the magnitude and reapplies the sign, so halves round symmetrically.
+  - **`-0`**: any `-0` result is normalized to `0`.
+- **`clampInt`**:
+  - **`NaN`**: returns `min`.
+  - **Fractional bounds**: they are rounded inward with `ceil` and `floor`, so the result stays inside `[min, max]`.
+  - **`±Infinity`**: it lands on a bound, because the bounds are compared before `Math.trunc` is applied.
+  - **`-0`**: a `-0` result is turned into `0` by adding 0.
+- **`isSafeLength`**: it requires `typeof value === "number"` and `Number.isInteger`, then `0 <= value <= 4294967295`. That accepts `-0`, and it rejects 2^32 and 2^53, which `new Array` rejects with a `RangeError`.
+
+Each function and each edge-case branch has a comment explaining why the obvious version breaks and which inputs trigger it. Each comment is a single long line, because the repo forbids hard-wrapping prose across `//` lines. Some are longer than the "short and tight" guidance asks for, since you wanted enough detail to stop a future simplification.
+
+Run `pnpm vitest run` and `pnpm lint` before relying on this. I added no tests and no benchmark numbers, which CLAUDE.md asks for on `core/` changes. I can add tests, but that means editing or creating a test file, which you told me not to do.
+---STDERR---

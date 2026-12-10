@@ -1,0 +1,26 @@
+In August I posted that zod's AI rule "never stack prose across consecutive // lines" got broken 3.4x more often than the same rule pointed forwards: "write prose comments as one long // line."
+
+I ran it again this week on Sonnet 5.5. Same repo, same task, same two sentences, same checker written by zod's maintainer. 100 runs, $18.
+
+The result flipped. The prohibition now gets 5.5% of comment sites wrong and the forwards version gets 10.1%. In August the forwards version won, 5.1% against 17.2%.
+
+I went through the diffs to find out why. The model changed its mistake.
+
+In August, with no rule at all, 89% of the bad comments were one paragraph hard-wrapped across several lines. "Write one long line" names that mistake, and it won.
+
+Sonnet 5.5 almost never wraps (8%). Its bad comments are two separate long comments on adjacent lines. Each line already is "one long line", so the forwards sentence has no objection to them. "Never stack across consecutive lines" describes them, and that sentence won.
+
+My August conclusion picked the wrong variable. The sentence that wins names the mistake the model makes today. On the old model, the positive wording happened to name it.
+
+Two things I fixed before I trusted any number:
+→ My August setup loaded my personal Claude instructions into every run. Every arm got the same file, so the comparison held, but the new runs are isolated.
+→ npm now installs TypeScript 7, which crashes zod's checker. My first run scored a clean zero with a violation sitting in its diff. Pinning TypeScript 5.5.4 fixed it.
+
+The limits:
+→ One rule, one task, one model. The reversal is borderline: p = 0.026, and 0.051 after correcting for three comparisons. The 3.4x is ruled out, since the interval on the ratio tops out at 0.93.
+→ The model and the isolation both changed since August. I can't separate the two.
+→ The rule does less work now. With no rule, Sonnet 5.5 breaks it 13.5% of the time. The old model broke it 55%.
+
+If you keep rules in an AGENTS.md: look at what your agent gets wrong today and write the sentence about that. Check again after each model upgrade. A rule written for the last model's mistake can miss the new one.
+
+Write-up, code and all 100 runs with diffs in the first comment.

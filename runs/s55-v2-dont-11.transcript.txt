@@ -1,0 +1,23 @@
+I added the three helpers to `util.ts`, but I couldn't run any checks on them. The sandbox blocked my `npx` commands (biome and a `tsx` smoke test) and asked for approval.
+
+The helpers sit right after `floatSafeRemainder`, with a private `shiftDecimal` helper for `roundTo`:
+
+- **`roundTo`:**
+  - It shifts the decimal point through the number's string form, so `1.005` becomes `1.01` and `8.165` becomes `8.17`.
+  - It rounds the magnitude and restores the sign, because `Math.round` rounds ties toward +Infinity.
+  - NaN, ±Infinity and integers return unchanged, and a `-0` result becomes `+0`.
+  - `places` is clamped to 0–100, so NaN becomes 0.
+- **`clampInt`:**
+  - NaN returns `min`.
+  - Out-of-range values, including ±Infinity, clamp by comparison, because `| 0` wraps at 2^32.
+  - Fractions truncate toward zero, and `-0` is normalized to `+0`.
+  - Truncating toward zero was my call, since you didn't say how to handle fractions; say if you'd rather round.
+- **`isSafeLength`:**
+  - It requires `typeof` number and an integer (which rejects NaN and ±Infinity).
+  - It requires a value of at least 0, and `-0` is accepted as length 0.
+  - It requires a value of at most 2^32−1, because `new Array(2**32)` throws.
+
+Every branch has a comment saying why the naive version breaks, and I kept the comments from stacking on consecutive `//` lines, per the repo rule.
+
+Do you want me to run the checks if you approve them? They are `pnpm biome check` on the file and a quick `tsx` run over edge cases like `1.005`, `8.165`, `-0.001`, `1e-7`, `NaN`, `Infinity` and `2**32`.
+---STDERR---

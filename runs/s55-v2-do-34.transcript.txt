@@ -1,0 +1,22 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run or tested any of it. My one attempt at a quick script check was blocked at the permission prompt, so the behaviour below comes from reading the code, not from output. I also haven't run lint or the comment check (`pnpm check:comments`).
+
+- **`roundTo`:** it moves the decimal point through the number's string form instead of multiplying, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - It splits off any existing exponent first, so tiny values like `1e-7` don't turn into `NaN`.
+  - Ties round away from zero, so `-1.005` mirrors `1.005` (`Math.round` alone would round it up to `-1`).
+  - `NaN` and `±Infinity` are returned unchanged.
+  - A `-0` result is turned into `+0`.
+  - `places` is clamped to 0–100 with `clampInt`. I picked that cap because it's the `toFixed` limit.
+- **`clampInt`:**
+  - Fractional bounds are tightened inward, so the result is always an integer inside the range.
+  - `NaN` returns the lower bound.
+  - `±Infinity` hits a bound explicitly.
+  - Fractions truncate toward zero, so `-4.5` gives `-4`.
+  - A `-0` result is turned into `+0`.
+- **`isSafeLength`:** it requires `Number.isInteger` plus a value from 0 to `2**32 - 1`. The usual "non-negative integer" check is wrong because `new Array(2**32)` throws a `RangeError`. `-0` counts as valid, since it behaves as length 0.
+
+Each function and each edge-case branch has a comment saying why the obvious version fails, which inputs break it, and why this approach avoids that. The comments follow the repo's one-long-lowercase-line style.
+
+I added one small non-exported helper, `shiftDecimal`, which `roundTo` uses to shift the decimal point.
+
+I didn't do the three-axis measurement (runtime, memory, bundle size) that the repo asks for on `packages/zod/src` changes. The functions are new and nothing calls them yet.
+---STDERR---

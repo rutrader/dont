@@ -1,0 +1,25 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, placed between `floatSafeRemainder` and `defineLazy`. I haven't run them: the shell commands that would execute them, run Biome and run `pnpm check:comments` were each blocked pending approval.
+
+Each function has a comment on why the obvious version fails, which inputs break it, and what the code does instead. Every edge-case branch has its own comment. The behaviours and choices I made:
+
+- **`roundTo`**
+  - **Approach:** It shifts the decimal point through the string exponent form, so `1.005` becomes `"1.005e2"`, which parses to exactly `100.5`.
+  - **Exponent notation:** It splits off any existing exponent first, because inputs like `1e-7` would otherwise become `"1e-7e2"`.
+  - **Rounding:** It rounds the magnitude and reapplies the sign, so `-1.005` and `1.005` round symmetrically (half-way cases go away from zero).
+  - **Special values:** `NaN` and `±Infinity` pass through unchanged, and so does a value that overflows when shifted. A zero result, including `-0`, returns `+0`.
+  - **Bad `places`:** A negative, fractional or `NaN` `places` is treated as 0 or floored.
+- **`clampInt`**
+  - **Bounds:** It clamps first and truncates afterwards, because `Math.trunc(Infinity)` stays `Infinity`. Non-integer bounds are narrowed inward with `Math.ceil` on `min` and `Math.floor` on `max`.
+  - **`NaN` and `min > max`:** `NaN` returns `min` (after the inward narrowing). If `min > max`, `max` wins.
+  - **`-0`:** `+ 0` turns any `-0` into `+0`.
+- **`isSafeLength`**
+  - **Upper bound:** It caps at `2**32 - 1`, since a plain `Number.isInteger(v) && v >= 0` accepts `2**32` and `2**53`, which throw a `RangeError` as array lengths.
+  - **Type and special values:** Non-numbers, `NaN` and `±Infinity` are rejected explicitly.
+  - **`-0`:** It's accepted on purpose, since `new Array(-0)` is a valid empty array.
+
+Each rationale is one long `//` line, as the repo's rule requires. They are longer than the "short and tight" guideline, because you asked for enough detail that nobody simplifies the functions back.
+
+To check it, run `pnpm check:comments` and `pnpm biome check packages/zod/src/v4/core/util.ts`. I'd also spot-check `roundTo(1.005, 2)` (expect `1.01`), `roundTo(8.165, 2)` (`8.17`), `clampInt(NaN, 1, 5)` (`1`) and `isSafeLength(2 ** 32)` (`false`).
+
+I haven't measured the effect on bundle size, memory or runtime, which CLAUDE.md asks for on changes under `packages/zod/src`. The functions aren't used anywhere yet, so they should tree-shake out of bundles.
+---STDERR---

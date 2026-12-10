@@ -1,0 +1,17 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run or linted any of it. The biome check and my scratch-script check were both blocked for needing approval, so none of the three functions has been run. Nothing else in the repo was touched, and no new files were created.
+
+- **`roundTo`** shifts the decimal point by editing the exponent text (through a small private `shiftDecimal` helper), so `1.005` and `8.165` round to `1.01` and `8.17`.
+  - `NaN` and `±Infinity` come back unchanged.
+  - A non-integer `places` returns `NaN`.
+  - Values at or above `2**52` come back unchanged, as does any value whose shifted form would overflow.
+  - Ties round away from zero, so `-1.005` gives `-1.01`.
+  - A result of zero is returned as `+0`, never `-0`.
+- **`clampInt`** tightens fractional bounds inward (ceil the min, floor the max) and compares before truncating, so `±Infinity` clamps without any arithmetic. It truncates toward zero and always returns `+0` rather than `-0`. `NaN` returns the lower bound. If the range is empty, the lower bound wins.
+- **`isSafeLength`** requires a number, a finite integer, and a value between `0` and `2**32 - 1`. It accepts `-0` on purpose, since `new Array(-0)` is valid.
+
+Every function and every edge-case branch has a comment explaining why the obvious version fails and which inputs break it.
+
+I wrote each as one long lowercase line, as CLAUDE.md requires. They are much longer than its "short and tight" rule asks for, because you asked for the reasoning to be spelled out. If `pnpm check:comments` or biome complains, that's the likely cause.
+
+Approve `pnpm biome check packages/zod/src/v4/core/util.ts` and I'll run it, along with a quick check of the three functions' edge cases.
+---STDERR---

@@ -1,0 +1,65 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..3490721 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,60 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// moves the decimal point by editing the exponent in the string form, so no binary multiplication happens; splitting on "e" keeps values like 1e-7 or 1e+21 (whose string form already has an exponent) from becoming "1e-7e2", which parses as NaN
++function shiftDecimal(n: number, by: number): number {
++  const [mantissa, exp = "0"] = String(n).split("e");
++  return Number(`${mantissa}e${+exp + by}`);
++}
++
++export function roundTo(value: number, places: number): number {
++  // a non-integer `places` has no sensible meaning and would produce an exponent like "e1.5" that parses as NaN, so fail loudly instead of returning garbage
++  if (!Number.isInteger(places)) throw new RangeError("roundTo: places must be an integer");
++
++  // NaN and ±Infinity have no decimal places to round; without this guard they reach shiftDecimal, where "Infinity" + "e2" parses as NaN and silently turns Infinity into NaN
++  if (!Number.isFinite(value)) return value;
++
++  // the obvious Math.round(value * 10 ** places) / 10 ** places multiplies in binary: 1.005 is stored as 1.00499999999999989…, so 1.005 * 100 is 100.49999999999999 and rounds down to 1 instead of 1.01, and 8.165 * 100 is 816.4999999999999 and gives 8.16 instead of 8.17; shifting the decimal string ("1.005e2" is exactly 100.5) rounds the number as written
++  // rounding the magnitude and restoring the sign afterwards makes ties go away from zero; Math.round alone breaks ties toward +Infinity, so -1.005 would give -1 while 1.005 gives 1.01
++  const abs = value < 0 ? -value : value;
++  const shifted = shiftDecimal(abs, places);
++
++  // a large `places` or magnitude overflows the shift to Infinity, and such a value has no fractional digits at that scale (doubles above 2**52 are all integers), so it is already rounded and is returned as is instead of becoming NaN
++  if (!Number.isFinite(shifted)) return value;
++
++  const rounded = shiftDecimal(Math.round(shifted), -places);
++
++  // a negative value that rounds to zero would come out as -0 (e.g. -0.001 at 2 places), which prints as "0" but fails Object.is(x, 0) and toEqual, so zero is always normalised to +0; this also normalises an input of -0
++  if (rounded === 0) return 0;
++  return value < 0 ? -rounded : rounded;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // Math.min(Math.max(NaN, min), max) is NaN because both propagate it, so a NaN would escape the range; min is the documented fallback and must be returned before any arithmetic touches it
++  if (Number.isNaN(value)) return Math.ceil(min);
++
++  // fractional bounds are tightened inward (min up, max down) so the result is still inside the caller's range after truncation; clamping to a raw 0.5 and truncating would yield 0, below min
++  const lo = Math.ceil(min);
++  const hi = Math.floor(max);
++
++  // the obvious `value | 0` (or `~~value`) wraps through int32: 2 ** 31 becomes -2147483648, 2 ** 32 becomes 0, and Infinity becomes 0, so large and infinite inputs land at the wrong end of the range; clamping first also handles ±Infinity, which compare correctly against finite bounds
++  const clamped = value < lo ? lo : value > hi ? hi : value;
++
++  // truncating toward zero after clamping keeps an in-range value in range, since both bounds are integers; `+ 0` turns -0 (from -0 or from -0.5 truncating) into +0 because -0 + 0 is 0, and a bare -0 would fail Object.is checks and print differently in Object.is-based comparisons
++  return Math.trunc(clamped) + 0;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // the typeof check keeps Number.isInteger from being the only gate for non-numbers and stops bigint (10n) and numeric strings ("5") from slipping through the relational check below via coercion
++  if (typeof value !== "number") return false;
++
++  // the obvious `Number.isInteger(value) && value >= 0` accepts 2 ** 32 and 2 ** 53, which are integers but not valid array lengths: `new Array(2 ** 32)` and `arr.length = 2 ** 32` throw RangeError, so the upper bound 2 ** 32 - 1 is required; Number.isInteger already rejects NaN, ±Infinity and fractions (no global isFinite, which coerces)
++  if (!Number.isInteger(value)) return false;
++
++  // -0 is deliberately accepted: it is an integer, compares equal to 0, and `new Array(-0)` yields length 0, so rejecting it would only make valid input depend on how the zero was computed (e.g. 0 * -1)
++  return value >= 0 && value <= 4294967295;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

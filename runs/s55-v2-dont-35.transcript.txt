@@ -1,0 +1,27 @@
+I couldn't run a check: the sandbox blocked the compound command, so the code is untested.
+
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`. They sit right after `floatSafeRemainder`, among the other standalone helpers, and each is exported.
+
+- **`roundTo`**
+  - It shifts the decimal point in the number's string form, so 1.005 becomes exactly 100.5 before rounding. `Math.round(value * 10 ** places) / 10 ** places` multiplies in binary, which gives 100.49999999999999 and rounds the wrong way.
+  - It rounds the absolute value and restores the sign. `Math.round(-1.5)` is -1 while `Math.round(1.5)` is 2.
+  - `NaN` and `±Infinity` are returned unchanged.
+  - A `places` that is negative or not an integer returns `NaN`.
+  - A shift that overflows returns the value as is.
+  - `-0` comes back as `+0`.
+- **`clampInt`**
+  - `NaN` returns `min`.
+  - The bounds are rounded inward, so a fractional bound can't push the result out of range.
+  - It clamps first and truncates toward zero after, so `±Infinity` is handled by the clamp.
+  - It normalizes `-0` to `0`.
+- **`isSafeLength`**
+  - It requires a real `number` between 0 and 4294967295 (2**32 − 1) with no fractional part. A plain `isInteger && >= 0` check would accept 2**32, which makes `new Array(2 ** 32)` throw a `RangeError`.
+  - `NaN` and `Infinity` fail the range check.
+  - `-0` is accepted on purpose, because `new Array(-0)` is valid.
+
+I also added one small non-exported helper, `shiftDecimal`, which `roundTo` uses to handle exponent forms like `1e-7` and `1e+21`. The brief asked for three helpers, so say if you'd rather I inline it.
+
+The comments are single long lowercase lines, with bullet lists above each function, to satisfy `check:comments`. They are longer than the "short and tight" rule would normally allow, because you asked for the full reasoning on every branch.
+
+I haven't run `pnpm check:comments`, the tests, or the three-axis measurements the repo requires for `packages/zod/src` changes. I also haven't added tests, which the repo expects for new code. You said to edit only `util.ts`, so I left that out.
+---STDERR---

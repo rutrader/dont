@@ -1,0 +1,25 @@
+I couldn't run the helpers or the typechecker, so none of the new code has been executed. My two runtime attempts failed on a shell parsing error. The `tsc` typecheck was blocked behind an approval prompt that I didn't want to bypass.
+
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, directly after `floatSafeRemainder`. I also added a small non-exported helper, `shiftDecimal`, which `roundTo` uses. I didn't touch any other file.
+
+- **`roundTo`:**
+  - It shifts the decimal point through the number's string form instead of multiplying, so `1.005` and `8.165` round to `1.01` and `8.17`.
+  - It rounds the magnitude and restores the sign, so `-1.005` mirrors `1.005`, because `Math.round` rounds ties toward `+Infinity`.
+  - `NaN` and `±Infinity` come back unchanged, and `-0` stays `-0`.
+  - A non-integer `places` returns `NaN`.
+  - If the shifted value overflows to `Infinity`, it returns the input unchanged.
+- **`clampInt`:**
+  - `NaN` returns `min`, and `±Infinity` lands on the bounds.
+  - Fractional bounds are rounded inward (`ceil` for `min`, `floor` for `max`).
+  - If the range is inverted, `min` wins.
+  - In-range fractions are truncated.
+  - `+ 0` on every return normalizes `-0` to `+0`.
+- **`isSafeLength`:**
+  - It rejects non-numbers, `NaN`, `±Infinity`, negatives and anything above `2**32 - 1`, which is the real array-length cap. `Number.isInteger` and `Number.isSafeInteger` get this wrong.
+  - It accepts `-0`, because `new Array(-0).length` is `0`.
+  - The final check is `value >>> 0 === value`.
+
+Each function and each edge-case branch has a comment explaining why the obvious version fails and which inputs break it. Your instructions asked for that level of detail, and `CLAUDE.md` asks for short comments, so I followed yours. Each comment is a single `//` line, so `pnpm check:comments` should accept them, but I haven't run that either.
+
+To verify, run `pnpm exec tsc --noEmit -p packages/zod`. A quick script calling the helpers with `1.005`, `8.165`, `-0`, `NaN`, `Infinity` and `2**32` would show whether each branch behaves as the comments say. If you approve, I can run both.
+---STDERR---

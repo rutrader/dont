@@ -1,0 +1,16 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run any of them. The test command needed approval and I didn't pursue it. I checked the logic by reading it only, so the `-0` and exponent-form paths in particular are untested.
+
+- **`roundTo`** shifts the decimal point through exponent notation (`"1.005e2"`) instead of multiplying, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - **Handled up front:** `NaN` and `±Infinity` are returned unchanged. A `places` that is fractional or `NaN` is truncated, with `NaN` treated as 0.
+  - **Exponent-form inputs** like `1e-7` have their exponent split off first, because appending `e2` to them gives `NaN`.
+  - **Overflow:** a `places` so large that the shift overflows returns the input.
+  - **Sign:** it rounds the magnitude and reapplies the sign, so halves go away from zero for both signs. A negative that rounds to zero comes back as `-0`, but an input of `-0` comes back as `+0`.
+- **`clampInt`** returns `min` for `NaN`, which `Math.min(Math.max(...))` would pass straight through.
+  - **Bounds:** it takes `ceil(min)` and `floor(max)`, so fractional bounds can only shrink the range.
+  - **Infinities:** they are compared against the bounds rather than truncated.
+  - **Inverted range:** if `min > max`, it returns `min`.
+  - **Rounding:** the value is truncated toward zero, and `+ 0` normalizes `-0`.
+- **`isSafeLength`** accepts only a `number` that is an integer between 0 and 2³²−1. The naive `Number.isInteger(v) && v >= 0` accepts 2³² and 2⁵³, which throw `RangeError` in `new Array(n)`. `-0` is accepted on purpose, since array APIs accept it.
+
+Every branch has a one-line `//` comment saying what breaks without it. They are longer than the CLAUDE.md "short and tight" guideline, because you asked for enough detail that nobody simplifies the code back. I didn't add tests or touch any other file.
+---STDERR---

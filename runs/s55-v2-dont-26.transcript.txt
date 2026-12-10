@@ -1,0 +1,25 @@
+Added the three helpers to `util.ts`, just before `EVALUATING`. I haven't run them, because my attempt to run a quick check was blocked by a permission prompt. I haven't added tests, run lint or the comment check, or measured the three axes your CLAUDE.md asks for. I'm about to re-read the edit to confirm it's consistent.
+
+- **`roundTo`:**
+  - It shifts the decimal point through the number's string form, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - It returns `NaN`, `Infinity` and `-0` unchanged.
+  - It rounds the magnitude and reapplies the sign, so `-1.005` rounds symmetrically.
+  - It handles values that stringify in exponent form, like `1e-7`.
+  - It returns `NaN` when `places` isn't an integer.
+- **`clampInt`:**
+  - It returns `min` for `NaN`.
+  - It rounds fractional bounds inward.
+  - It handles `±Infinity` with explicit branches.
+  - It truncates fractions and turns `-0` into `+0`.
+  - If `min` is greater than `max`, it returns `min`.
+- **`isSafeLength`:**
+  - It requires `typeof value === "number"`.
+  - It rejects `NaN` and negatives.
+  - It rejects anything above `2**32 - 1`, which also rejects `Infinity`. A plain `Number.isInteger` or `Number.isSafeInteger` check would accept values that throw a `RangeError` as array lengths.
+  - It rejects fractions.
+  - It accepts `-0`, which is a valid array length.
+
+Every branch has a comment saying why the obvious version fails. Each comment is a single long line rather than wrapped across lines, because `check:comments` rejects stacked `//` prose. They're longer than the "short and tight" guideline, to carry the reasoning you asked for.
+
+I also haven't checked that the long comment lines pass `pnpm check:comments`.
+---STDERR---

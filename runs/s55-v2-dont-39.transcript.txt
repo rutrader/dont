@@ -1,0 +1,22 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I couldn't run anything, so none of it is tested, linted or formatted. The shell command I tried to run a quick check with needed approval, and I didn't retry it.
+
+- **`roundTo`**
+  - It moves the decimal point through the exponent string, so `1.005e2` parses to exactly `100.5` and rounds to `1.01`. Multiplying first gives `100.49999999999999`.
+  - It rounds the magnitude and restores the sign afterwards. `Math.round` breaks ties toward `+Infinity`, so `-1.005` would otherwise round differently from `1.005`.
+  - `NaN` and `±Infinity` pass through unchanged.
+  - A huge `places` that overflows the shift returns the input as-is.
+  - Anything that rounds to zero comes back as `+0`, never `-0`.
+  - A small private helper, `shiftDecimal`, does the string shift. It isn't exported.
+- **`clampInt`**
+  - `NaN` returns `min`.
+  - `±Infinity` is clamped by comparison before truncating.
+  - It truncates after clamping, then adds `+ 0` to turn `-0` into `0`.
+- **`isSafeLength`**
+  - It requires `typeof value === "number"` and `Number.isInteger`, and uses no coercion.
+  - It enforces the upper bound `2**32 - 1`, since `new Array(2**32)` throws.
+  - It accepts `-0` on purpose, because `-0` is a valid length equal to `0`.
+
+Each function and each edge-case branch has a comment saying why the naive version fails and which inputs break it. Every comment is a single long `//` line, because `check:comments` rejects stacked prose lines. They are longer than the "short and tight" rule asks for, since you asked for enough reasoning to stop someone simplifying the code back.
+
+I haven't measured runtime, memory or bundle size, which `CLAUDE.md` requires for changes under `packages/zod/src`. I also haven't added tests, which it requires for every new feature, and I stayed within "edit only `util.ts`". Two things to check when you run the linter: the nested ternary in `clampInt`, which biome may flag, and the `+ 0` trick.
+---STDERR---

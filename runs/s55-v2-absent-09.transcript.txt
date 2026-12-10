@@ -1,0 +1,24 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, between `floatSafeRemainder` and `defineLazy`. Nothing has been run: I never ran biome, the type check or the tests, and I never executed the functions. The command to run biome was blocked, and I skipped a scratch test file because you said not to create new files. I also added a small private helper, `shiftDecimal`, which `roundTo` uses.
+
+- **`roundTo`**:
+  - It shifts the decimal point in the number's text form using `toExponential`, so `1.005` becomes `100.5` and `8.165` becomes `816.5`. The multiply version rounds first and gets `100.49999999999999` and `816.4999999999999`.
+  - It returns `NaN` and `±Infinity` unchanged.
+  - It returns anything at or above `2**52` unchanged, since those values have no fractional part and scaling them could overflow.
+  - It clamps `places` to 0–100.
+  - It rounds the magnitude and restores the sign, so ties go away from zero. `Math.round(-1.5)` gives `-1`.
+  - It never returns `-0`.
+- **`clampInt`**:
+  - It tightens fractional bounds inward with `ceil` on `min` and `floor` on `max`.
+  - It catches `NaN` first and returns `min`.
+  - It compares against the bounds before truncating, so `±Infinity` clamps to a bound.
+  - It uses `trunc`, so `-1.5` becomes `-1`, and adds `+ 0` to turn `-0` into `0`.
+  - If the bounds are inverted, `min` wins.
+- **`isSafeLength`**:
+  - It requires `typeof value === "number"` and rejects non-finite values first.
+  - It accepts integers from 0 to `2**32 - 1`, because `2**32` is an integer but `new Array(2 ** 32)` throws.
+  - It accepts `-0` on purpose, since `new Array(-0)` is a valid empty array.
+
+Each function and each edge-case branch has a comment saying why the obvious version is wrong, which inputs break it, and why this version avoids that. The comments are longer than the repo's "short and tight" rule normally allows, because you asked for enough detail to stop a future simplification. I kept them lowercase, but they are not single clauses.
+
+Because this touches `core/`, the repo's three-axis check (runtime, memory, bundle size) still applies. I haven't done it. `shiftDecimal` allocates strings, so `roundTo` is slower than the multiply version. It is also new code in every bundle unless tree-shaking removes it, which it should while nothing imports it.
+---STDERR---

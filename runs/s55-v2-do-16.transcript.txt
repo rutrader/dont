@@ -1,0 +1,24 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`. I haven't run them, and I haven't run biome or `pnpm check:comments` on the file. The shell asked for approval on my check commands, so I left the file edited but unverified.
+
+I placed them right after `floatSafeRemainder`, and added a private `shiftDecimal` helper and a `MAX_ARRAY_LENGTH` constant next to them. No other file was touched.
+
+- **`roundTo`:** it shifts the decimal point in the number's string form instead of multiplying, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - `NaN` and `±Infinity` come back unchanged.
+  - Values written in exponent form, like `1e-7`, are handled.
+  - A shift that overflows (for example `1e308` at 2 places) returns the input.
+  - Negatives round symmetrically (`-1.005` gives `-1.01`).
+  - Anything that rounds to zero, including `-0`, returns `+0`.
+  - A negative, `NaN` or fractional `places` is treated as 0 or truncated, and `places` is capped at 400.
+- **`clampInt`:** `NaN` returns `min`.
+  - Fractional bounds are rounded inward.
+  - The value is truncated toward zero, so `±Infinity` clamps to the bounds without special-casing.
+  - If `min` is greater than `max`, `min` wins.
+  - The result never comes back as `-0`.
+- **`isSafeLength`:** it checks `typeof` first, then rejects non-finite values and non-integers.
+  - It accepts `-0` as length 0.
+  - The upper bound is `2**32 - 1`, which is the largest valid array length, not `MAX_SAFE_INTEGER`.
+
+Each function and each branch has a comment saying why the obvious version fails and which inputs break it. Your project instructions ask for short, lowercase, one-line comments, and your request asked for enough detail to stop someone simplifying the code back. I kept every comment on a single unwrapped `//` line, but several of them are long.
+
+You also need numbers on runtime, memory and bundle size for changes under `packages/zod/src`, and I haven't measured any. These are standalone functions that nothing calls yet, so they should be tree-shaken out of any bundle that doesn't import them. Per the repo rules, they still need tests, which I didn't write because you asked me to edit only this file.
+---STDERR---

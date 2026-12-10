@@ -1,0 +1,72 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..4a2a09d 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,67 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // naive `Math.round(value * 10 ** places) / 10 ** places` multiplies in binary: 1.005 * 100 is 100.49999999999999 and 8.165 * 100 is 816.4999999999999, so both round down (1 and 8.16) instead of up (1.01 and 8.17); shifting the decimal exponent through the string form never multiplies, so 1.005 becomes exactly 100.5
++
++  // nan and ±infinity have no digits to round, and their string form ("Infinity") would produce NaN once an exponent is appended; return them untouched
++  if (!Number.isFinite(value)) return value;
++
++  // -0 is returned as-is: the sign-reapply below would otherwise turn it into +0, and `Object.is` callers can tell the difference
++  if (value === 0) return value;
++
++  // nan, negative and fractional place counts all collapse to a whole non-negative count; `Math.floor(NaN)` is NaN, which would poison the exponent string and yield NaN for every input
++  places = places > 0 ? Math.floor(places) : 0;
++
++  // every double at or above 2**52 is already an integer, so there is nothing to round; this also keeps the integer from carrying more digits than the exponent strings below can describe
++  const abs = Math.abs(value);
++  if (abs >= 2 ** 52) return value;
++
++  // `toExponential()` yields the shortest round-tripping digits ("1.005e+0"), unlike `toString()` which switches to exponent form for tiny values ("1e-7") and breaks a naive `+ "e2"` suffix with "1e-7e2" -> NaN
++  const [mantissa, exponent] = abs.toExponential().split("e");
++  const shifted = Number(`${mantissa}e${+exponent + places}`);
++
++  // a very large `places` can push the shifted value past the double range; the input already has no digit that deep, so returning it is correct
++  if (!Number.isFinite(shifted)) return value;
++
++  // `Math.round` rounds ties toward +infinity, so -1.005 would give -1 while 1.005 gives 1.01; rounding the absolute value and reapplying the sign makes ties round away from zero on both sides
++  const [roundedMantissa, roundedExponent] = Math.round(shifted).toExponential().split("e");
++  const result = Number(`${roundedMantissa}e${+roundedExponent - places}`);
++
++  // a negative value that rounds to zero must stay -0 like `Math.round(-0.4)`, and `-1 * 0` gives that; a plain ternary on the sign would drop it
++  return value < 0 ? -result : result;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // fractional bounds would let the result land outside [min, max] after truncation (clamping to 2.5 then truncating gives 2, below a min of 2.5), so the range is narrowed inward to whole numbers first
++  const lo = Math.ceil(min);
++  const hi = Math.floor(max);
++
++  // naive `Math.min(Math.max(value, min), max)` returns NaN for NaN because both calls propagate it, and a NaN length or index then slips through every later comparison (all false); fall back to the lower bound instead
++  if (value !== value) return lo + 0;
++
++  // -infinity falls out of the comparison too, but is spelled out so it is not mistaken for an accident; `+ 0` turns a -0 bound (from `Math.ceil(-0.5)`) into +0 so callers never see a signed zero
++  if (value <= lo) return lo + 0;
++
++  // +infinity is handled here for the same reason as above; the naive version only gets this right when `max` itself is finite
++  if (value >= hi) return hi + 0;
++
++  // naive clamping leaves in-range fractions alone (clampInt(1.7, 0, 5) would stay 1.7); `Math.trunc` drops them toward zero, which stays inside (lo, hi) because both bounds are integers, and `+ 0` normalizes the -0 that `Math.trunc(-0.5)` produces
++  return Math.trunc(value) + 0;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // the typeof guard must come first: `>>>` throws a TypeError on bigint and symbol, and would call `valueOf` on objects, running arbitrary user code on a value that is only being inspected
++  if (typeof value !== "number") return false;
++
++  // `Number.isInteger(v) && v >= 0` and `Number.isSafeInteger` both accept 2**32 and up, but `new Array(2**32)` and `arr.length = 2**32` throw a RangeError; valid lengths stop at 2**32 - 1
++  //
++  // `>>> 0` converts to uint32, so equality only holds for integers in [0, 2**32 - 1]; negatives and fractions change under the conversion, NaN never equals itself, and ±Infinity convert to 0
++  //
++  // -0 is accepted on purpose: it converts to 0 and `-0 === 0`, and `new Array(-0)` is a valid empty array, so rejecting it would disagree with the engine
++  return value >>> 0 === value;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

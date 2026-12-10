@@ -1,0 +1,27 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, just above the `EVALUATING` constant after `floatSafeRemainder`. I haven't run them. The sanity-check and biome commands needed an approval prompt that was never granted, so none of the edge-case outputs below have been checked. You'll want to run biome on the file.
+
+I also added one helper you didn't ask for, a module-private `shiftDecimal`. `roundTo` uses it to move the decimal point through the number's string form.
+
+- **`roundTo`:**
+  - **Rounding method:** it rounds in string space instead of multiplying. That way `1.005` scales to exactly `100.5` and rounds to `1.01`, and `8.165` gives `8.17`.
+  - **Negatives:** it rounds the magnitude and reapplies the sign, so `-1.005` mirrors `1.005`.
+  - **`NaN`, `±Infinity`, `±0`:** these return unchanged.
+  - **Overflow:** if the scaled value overflows to `Infinity`, it returns `value`.
+  - **Exponent notation:** values like `1e-7` and `1e21` are handled.
+  - **Rounds to zero:** a result of zero comes back as `+0`.
+- **`clampInt`:**
+  - **`NaN`:** it returns `min`. The naive `Math.min(Math.max(...))` would return `NaN`.
+  - **Infinities:** `±Infinity` falls out of the bound comparisons.
+  - **Fractions:** it truncates after clamping, so `2.7` becomes `2`.
+  - **`-0`:** a `-0` from truncation is normalised to `+0`.
+- **`isSafeLength`:**
+  - **Checks:** it uses `Number.isInteger` with the range `0..2**32-1`. `Number.isSafeInteger` would let through lengths above `2**32-1`, which aren't valid.
+  - **Non-numbers:** strings and boxed `Number`s are rejected without coercion.
+  - **`-0`:** it is accepted, because `-0` is a valid array length.
+
+Each function and each edge-case branch has a comment saying why the obvious version fails, which inputs break it and why this version avoids that. I wrote each as a single `//` line with no stacked prose lines, so `pnpm check:comments` should pass. They're longer than the project's "short and tight" guidance because you asked for enough detail to stop a future simplification.
+
+I made two choices you didn't specify. `clampInt` truncates fractions toward zero instead of rounding them, and it doesn't handle `min > max`.
+
+I didn't weigh the change on the three axes the repo asks for (runtime, memory, bundle size). The helpers aren't used anywhere yet, so they add nothing to bundles until something imports them.
+---STDERR---

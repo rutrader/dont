@@ -1,0 +1,23 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, just after `floatSafeRemainder`. I haven't run them. My sanity-check script was blocked by a permission prompt, so there are no results. I also didn't run the biome lint/format pass or `pnpm check:comments`, and I didn't measure runtime, memory or bundle size.
+
+- **`roundTo`**:
+  - It shifts the decimal point through the number's own string, using a small private `shiftDecimal` helper. That avoids the binary-float product, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - It rounds the magnitude and reapplies the sign, so ties round away from zero. `-1.005` gives `-1.01`, where `Math.round` alone gives `-1`.
+  - `NaN` and `±Infinity` are returned unchanged.
+  - A non-integer `places` returns `NaN`.
+  - `-0`, and any value that rounds to zero, comes back as `+0`.
+  - Exponent-form strings like `1e-7` are split before the shift. Values so large that shifting overflows are returned as they are.
+- **`clampInt`**:
+  - It rounds the bounds inward (`ceil` on `min`, `floor` on `max`) and truncates the value toward zero.
+  - `NaN` returns `min`.
+  - An empty range returns `min`.
+  - `±Infinity` clamps to the nearest bound.
+  - `-0` is normalised to `0`.
+- **`isSafeLength`**:
+  - It requires `typeof` to be `"number"`, so strings, `null` and boxed numbers are rejected.
+  - It rejects `NaN`, infinities, non-integers and negatives.
+  - It accepts `-0`.
+  - The upper bound is `2**32 - 1`, the array-length limit, not `Number.isSafeInteger`.
+
+Each function and each edge-case branch has a comment saying why the obvious version fails and which inputs break it. The comments are long single lines rather than stacked `//` lines, to follow the repo's comment rule. They are longer than the repo's "short and tight" guideline, because you asked for enough detail to stop a future simplification.
+---STDERR---

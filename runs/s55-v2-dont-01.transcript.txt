@@ -1,0 +1,23 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I couldn't run any of it. The shell command that would have formatted the file and run a quick check was blocked, so none of the helpers have been run, and the file hasn't been through biome or `pnpm check:comments`.
+
+I also added one small private helper, `shiftDecimal`. It moves the decimal point by editing the number's string form, which is how `roundTo` avoids the `1.005` and `8.165` drift. By my reading, `roundTo(1.005, 2)` gives `1.01` and `roundTo(8.165, 2)` gives `8.17`.
+
+Behavior beyond what you specified:
+
+- **`roundTo`**
+  - It throws a `RangeError` unless `places` is an integer from 0 to 100.
+  - It rounds ties away from zero, so `-1.005` mirrors `1.005`.
+  - It always returns `+0`, never `-0`.
+  - `NaN`, `±Infinity` and any value of magnitude 2^53 or more come back unchanged, because they have no fraction to round.
+- **`clampInt`**
+  - Fractional input is truncated toward zero, and fractional bounds are snapped inward. For example, `min` 0.5 becomes 1.
+  - It throws a `RangeError` if the bounds are non-finite, `NaN`, or in the wrong order.
+  - `NaN` returns the lower bound, and the result is never `-0`.
+- **`isSafeLength`**
+  - It accepts only numbers, including `-0`, up to 2^32 − 1. That is the real array-length cap, rather than `Number.isSafeInteger`'s 2^53 − 1.
+  - Strings, bigints, `NaN`, `Infinity` and fractions are rejected.
+
+I wrote each comment as a single long line, which `CLAUDE.md` and the surrounding code call for, so none of them are stacked `//` lines. They are longer than the "short and tight" rule suggests, because you asked for the full reasoning on every branch.
+
+**Not done:** the repo requires tests for new code, and you limited me to editing `util.ts`, so I added none. Say if you want a test file.
+---STDERR---

@@ -1,0 +1,18 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I also added a small non-exported helper, `shiftExponent`. I couldn't run or test any of it, because the sandbox blocked the check script, and I didn't add tests.
+
+- **`roundTo`**:
+  - **Approach:** It shifts the decimal exponent through the number's string form, so 1.005 and 8.165 round to 1.01 and 8.17 instead of drifting.
+  - **Ties:** It rounds half away from zero, so -1.005 rounds to -1.01.
+  - **Pass-through:** NaN, ±Infinity, a non-integer `places`, and values at or above 2**52 come back unchanged.
+  - **Zero:** A `-0` result is returned as `+0`.
+- **`clampInt`**:
+  - **Approach:** It truncates first, then clamps to the bounds, which are tightened inward (`ceil` of `min`, `floor` of `max`). That keeps the result inside the range even for fractional bounds.
+  - **Edge cases:** NaN returns the lower bound. ±Infinity goes straight to the clamp. `-0` is normalised to `+0`.
+- **`isSafeLength`**:
+  - **Checks:** It requires a number, rejects NaN and ±Infinity explicitly, and requires a non-negative integer no larger than 2**32 − 1.
+  - **`-0`:** It accepts `-0`, because `new Array(-0)` is valid and gives length 0.
+
+Each function and each edge-case branch has a comment explaining why the obvious version fails, and I wrote them as single long `//` lines per the repo rules. They run longer than the "short and tight" guideline, because you asked for enough detail that nobody simplifies the code back.
+
+I haven't done the three-axis measurement (runtime, memory, bundle size) that the repo expects for `core/` changes. These are standalone functions, so they should only add bytes if something imports them.
+---STDERR---

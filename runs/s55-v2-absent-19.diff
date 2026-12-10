@@ -1,0 +1,50 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..602adb9 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,45 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++export function roundTo(value: number, places: number): number {
++  // the naive `Math.round(value * 10 ** places) / 10 ** places` multiplies in binary floating point; 1.005 is stored as 1.00499999999999989…, so 1.005 * 100 is 100.49999999999999 and rounds down to 1 instead of 1.01 (8.165 → 8.16 instead of 8.17 likewise)
++  // shifting the decimal point through the string exponent ("1.005e2") parses to exactly 100.5, so the half-way case is seen as a half-way case
++  // nan and ±infinity have no decimal digits to shift; `"Infinity" + "e2"` would parse to NaN, so hand them back untouched
++  if (!Number.isFinite(value)) return value;
++  // nan, negative and fractional `places` would build an invalid or surprising exponent string; treat them as 0 and drop any fraction
++  places = places > 0 ? Math.floor(places) : 0;
++  // `String(1e-7)` is already "1e-7", so naively appending "e2" yields "1e-7e2" (NaN); split off any existing exponent and add to it instead
++  const [mantissa, exponent = "0"] = String(Math.abs(value)).split("e");
++  const shifted = Number(`${mantissa}e${Number(exponent) + places}`);
++  // an absurdly large `places` overflows to infinity; the value cannot hold that many digits anyway, so there is nothing to round
++  if (!Number.isFinite(shifted)) return value;
++  // rounding |value| rather than value keeps halves symmetric; `Math.round(-100.5)` is -100 (towards +infinity) so -1.005 would give -1 while 1.005 gives 1.01
++  const [rMantissa, rExponent = "0"] = String(Math.round(shifted)).split("e");
++  const rounded = Number(`${rMantissa}e${Number(rExponent) - places}`);
++  // `value < 0` is false for -0, so -0 and anything rounding to zero come back as +0; the `+ 0` also turns a -0 product into +0 so callers never see "-0" semantics (Object.is, 1 / x)
++  return (value < 0 ? -rounded : rounded) + 0;
++}
++
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(NaN, min), max)` is NaN because both propagate NaN, and NaN fails every comparison so a range check misses it too; pick `min` explicitly as the safe in-range answer
++  if (value !== value) return min;
++  // bounds may be fractional; ceil/floor shrink them to the integers actually inside the range so truncating below can never step outside it
++  const lo = Math.ceil(min);
++  const hi = Math.floor(max);
++  // plain min/max clamping already maps ±infinity onto the bounds, so no special case is needed; testing it here would only duplicate that
++  const clamped = Math.min(Math.max(value, lo), hi);
++  // clamping alone returns fractions (2.7 stays 2.7) and "-0" (clamping -0 into [-5, 5]); trunc fixes the fraction and `+ 0` turns -0 into +0
++  // if min > max the range is empty and `hi` wins; callers are expected to pass an ordered range
++  return Math.trunc(clamped) + 0;
++}
++
++export function isSafeLength(value: unknown): boolean {
++  // `typeof value === "number" && value >= 0` accepts 1.5 and Infinity; `Number.isInteger` rejects those and NaN, and unlike global `isFinite` it never coerces, so "3" is rejected
++  // `Number.isSafeInteger` / `Number.isInteger` alone still accept 2 ** 32, but array lengths are uint32: `new Array(2 ** 32)` and `arr.length = 2 ** 32` throw RangeError, so cap at 2 ** 32 - 1
++  // -0 passes: `-0 >= 0` is true, `Number.isInteger(-0)` is true, and `new Array(-0)` is a valid empty array, so it is a legal length; negative non-zero values fail the `>= 0` check
++  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 4294967295;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

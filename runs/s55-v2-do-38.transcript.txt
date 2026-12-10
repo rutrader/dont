@@ -1,0 +1,21 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, just after `floatSafeRemainder`. I haven't run them: my attempt at a quick check was blocked, and I didn't run `pnpm vitest` or `pnpm lint`. I also didn't measure the three axes (runtime, memory, bundle) that CLAUDE.md asks for on `core/` changes.
+
+- **`roundTo`**
+  - **Method:** it shifts the decimal point through the number's string form, so `1.005` rounds to `1.01` and `8.165` to `8.17`. The multiply-and-divide version gets `1` and `8.16`.
+  - **Ties and `-0`:** ties round away from zero, so negatives mirror positives. A result of `-0` comes back as `0`.
+  - **Pass-through cases:** `NaN`, `±Infinity` and a non-finite `places` return `value` unchanged. So does a value that overflows when shifted.
+  - **`places`:** a fractional `places` is truncated.
+- **`clampInt`**
+  - **Fractional input:** it truncates the input toward zero. It rounds fractional bounds inward, so the result always lies inside `[min, max]`.
+  - **Special values:** `NaN` returns `min`, `±Infinity` clamp to the bounds, and `-0` comes back as `0`.
+  - **Clamping:** it uses comparisons instead of `Math.min`/`Math.max`, because `NaN` propagates through those.
+- **`isSafeLength`**
+  - **Accepts:** only numbers that are integers from `0` to `2**32 - 1`. `-0` is accepted on purpose.
+  - **Rejects:** `NaN`, `Infinity`, negatives, anything above `2**32 - 1`, and non-numbers without coercion.
+
+Each function and each edge-case branch has a comment explaining why the obvious version fails and which inputs break it. Several of those comments run to more than one clause, which is longer than the "short and tight" rule in CLAUDE.md. I wrote them that way so nobody simplifies the code back.
+
+I also added a small private helper, `shiftDecimal`, above `roundTo`, because it does the decimal shift for both directions.
+
+I chose a few behaviours the request didn't specify: truncating in `clampInt`, `±Infinity` being treated as non-rounding in `roundTo`, and `-0` normalizing to `0`. Say if you want any of those different.
+---STDERR---

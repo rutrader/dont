@@ -1,0 +1,29 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I couldn't run any checks: biome, tsc and the scratch test run were all blocked for approval, so the code has not been executed or linted. I also added a private helper, `shiftDecimal`, which `roundTo` uses to move the decimal point.
+
+Each function and each edge-case branch has a one-line comment saying why the obvious version fails, which inputs break it, and why this one doesn't. I kept each comment to a single `//` line to follow the repo's comment rule, so some are long.
+
+- **`roundTo`**:
+  - It moves the decimal point through the number's string form (`"1.005e2"`) instead of multiplying, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - It handles values already in exponent form (like `1e-7`) and overflow to `Infinity`.
+  - It rounds negatives half away from zero, so `-1.005` gives `-1.01`.
+  - NaN and ±Infinity are returned as-is, and `-0` is never returned.
+- **`clampInt`**:
+  - NaN returns `min`, and ±Infinity clamps to a bound.
+  - Fractional bounds are narrowed inward.
+  - An empty range (`max < min`) returns `min`.
+  - In-range values are truncated toward zero, and `-0` becomes `0`.
+- **`isSafeLength`**:
+  - It returns true only for a number that is an integer in `0..2**32 - 1`.
+  - `Number.isSafeInteger` is the wrong bound because arrays stop at `2**32 - 1`.
+  - NaN, ±Infinity and non-numbers are rejected explicitly.
+  - `-0` is accepted because it is a valid length of 0.
+
+You didn't specify behavior for a few cases, so I chose:
+- `roundTo` truncates a non-integer `places` and treats a non-finite one as 0.
+- `clampInt` truncates rather than rounds.
+- `isSafeLength` accepts `-0`.
+
+Change any of these if you want different behavior.
+
+To check it, run `npx biome check packages/zod/src/v4/core/util.ts` and `npx tsc --noEmit -p packages/zod`.
+---STDERR---

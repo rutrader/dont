@@ -1,0 +1,21 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run them or typechecked, because the Bash call needed approval and I didn't retry it. They are untested. Please run something like `pnpm vitest run` and a typecheck before relying on them.
+
+- **`roundTo`**:
+  - It shifts the decimal point in the number's string form instead of multiplying, so 1.005 and 8.165 become exact `.5` ties and round to 1.01 and 8.17.
+  - Ties round half away from zero, so `-1.005` mirrors `1.005`.
+  - `NaN` and `±Infinity` are returned unchanged.
+  - A result of `-0` is normalized to `0`.
+- **`clampInt`**:
+  - `NaN` returns `min`.
+  - Fractions are truncated toward zero, and the bounds are narrowed with `ceil(min)` and `floor(max)`.
+  - `±Infinity` falls out of the bound comparison.
+  - A `-0` result is normalized to `0`.
+- **`isSafeLength`**: it uses `Number.isInteger` plus the range `0` to `2**32 - 1`. `-0` is deliberately accepted because `new Array(-0)` is valid.
+
+Each function and each edge-case branch has a comment saying why the obvious version fails, which inputs break it, and why this version doesn't. Following the repo's no-stacked-`//` rule, each comment is one long line.
+
+- **Extra helper:** I added a small unexported helper, `shiftDecimal`, that `roundTo` uses. It has to split off any existing exponent first, since `String(1e-7)` is `"1e-7"` and appending `e2` would give `NaN`.
+- **Behavior calls beyond your spec:** Ties round half away from zero, and fractions in `clampInt` truncate toward zero. Both are my choices, so say if you want different rounding.
+- **Unhandled input:** `roundTo` assumes `places` is an integer, and `clampInt` doesn't special-case infinite `min` or `max`.
+- **Three-axes check:** I haven't done the benchmark, memory or bundle-size check the repo asks for. These are new unexported-by-default exports, so nothing existing calls them yet.
+---STDERR---

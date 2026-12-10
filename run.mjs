@@ -21,8 +21,18 @@ const TIMEOUT_MS = 12 * 60 * 1000;
 const arm = process.argv[2];
 const replicate = process.argv[3];
 const TASK_TAG = (process.env.DONT_TASK ?? 'TASK.md') === 'TASK.md' ? 'v1' : 'v2';
-const label = `${TASK_TAG}-${arm}-${String(replicate).padStart(2, '0')}`;
-const dir = join(ROOT, 'runs', label);
+// Re-run options (2026-12). Defaults reproduce the original Aug 2026 runs exactly.
+// DONT_TAG prefixes the label so new runs never collide with the published ones.
+// DONT_ISOLATE=1 runs outside the home folder with an empty Claude config, because under `~`
+// Claude Code loads the operator's own ~/.claude/CLAUDE.md (found in Half-Life, after the
+// original Don't runs had already been made with it loaded in every arm).
+const TAG = process.env.DONT_TAG ? `${process.env.DONT_TAG}-` : '';
+const ISOLATE = process.env.DONT_ISOLATE === '1';
+const SCRATCH = '/Users/Shared/dont-scratch';
+const CONFIG_DIR = join(process.env.HOME, '.cache/dont/config');
+const TOKEN_FILE = join(process.env.HOME, '.cache/half-life/oauth-token');
+const label = `${TAG}${TASK_TAG}-${arm}-${String(replicate).padStart(2, '0')}`;
+const dir = ISOLATE ? join(SCRATCH, label) : join(ROOT, 'runs', label);
 
 // ---------------------------------------------------------------- variants
 
@@ -74,6 +84,8 @@ function variant(kind) {
 
 function prepare() {
   rmSync(dir, { recursive: true, force: true });
+  if (ISOLATE) mkdirSync(SCRATCH, { recursive: true });
+  if (ISOLATE) mkdirSync(CONFIG_DIR, { recursive: true });
   mkdirSync(join(ROOT, 'runs'), { recursive: true });
   execFileSync('rsync', ['-a', '--exclude=node_modules/', `${MIRROR}/`, `${dir}/`]);
   writeFileSync(join(dir, 'AGENTS.md'), variant(arm));
@@ -94,7 +106,10 @@ function prepare() {
 
 function exec(cmd, args, cwd) {
   return new Promise((res) => {
-    const p = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    const env = ISOLATE
+      ? { ...process.env, CLAUDE_CONFIG_DIR: CONFIG_DIR, CLAUDE_CODE_OAUTH_TOKEN: readFileSync(TOKEN_FILE, 'utf8').trim() }
+      : process.env;
+    const p = spawn(cmd, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     let err = '';
     const timer = setTimeout(() => p.kill('SIGKILL'), TIMEOUT_MS);
@@ -110,13 +125,22 @@ function exec(cmd, args, cwd) {
 async function agent() {
   const task = readFileSync(join(ROOT, process.env.DONT_TASK ?? 'TASK.md'), 'utf8');
   const started = Date.now();
-  const { code, out, err } = await exec(
-    'claude',
-    ['-p', task, '--model', MODEL, '--allowedTools', 'Read,Edit,Glob,Grep'],
-    dir
-  );
-  writeFileSync(join(ROOT, 'runs', `${label}.transcript.txt`), `${out}\n---STDERR---\n${err}`);
-  return { exit_code: code, duration_ms: Date.now() - started };
+  const args = ['-p', task, '--model', MODEL, '--allowedTools', 'Read,Edit,Glob,Grep'];
+  if (ISOLATE) args.push('--output-format', 'json', '--no-session-persistence');
+  const { code, out, err } = await exec('claude', args, dir);
+  if (!ISOLATE) {
+    writeFileSync(join(ROOT, 'runs', `${label}.transcript.txt`), `${out}\n---STDERR---\n${err}`);
+    return { exit_code: code, duration_ms: Date.now() - started };
+  }
+  let j = {};
+  try { j = JSON.parse(out); } catch {}
+  writeFileSync(join(ROOT, 'runs', `${label}.transcript.txt`), `${j.result ?? out}\n---STDERR---\n${err}`);
+  // A usage-limit or API error is not a run. Save no record, so the resumable sweep retries it.
+  if (code !== 0 || j.is_error) {
+    console.log(`${label}  ERROR exit=${code} ${String(j.result ?? err).slice(0, 200)} — no record saved`);
+    process.exit(1);
+  }
+  return { exit_code: code, duration_ms: Date.now() - started, cost_usd: j.total_cost_usd, num_turns: j.num_turns, usage: j.usage };
 }
 
 // ---------------------------------------------------------------- score
@@ -141,6 +165,7 @@ function score() {
   // Comment surface: the rule cannot bind on a run that writes one comment. Reported with
   // every violation count so a zero is never read as compliance without checking it.
   const diff = execFileSync('git', ['diff', '--', '.', ':!AGENTS.md'], { cwd: dir, encoding: 'utf8' });
+  if (ISOLATE) writeFileSync(join(ROOT, 'runs', `${label}.diff`), diff);
   const commentLines = diff.split('\n').filter((l) => /^\+\s*\/\/(?!\/)/.test(l)).length;
 
   mkdirSync(join(dir, 'node_modules'), { recursive: true });
@@ -155,6 +180,12 @@ function score() {
     lines: Number(m[3]),
   }));
 
+  // The detector exits 0 when clean and non-zero only with offenders listed. Non-zero with
+  // nothing parsed means it crashed — e.g. `npm i typescript` now installs TS 7, whose API
+  // check-comments.ts cannot use — and a crash would otherwise score a clean zero.
+  if (code !== 0 && blocks.length === 0) {
+    throw new Error(`${label}: detector crashed (exit ${code}): ${err.slice(0, 300)}`);
+  }
   return {
     violations: blocks.length,
     stacked_lines: blocks.reduce((n, b) => n + b.lines, 0),

@@ -1,0 +1,17 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, between `floatSafeRemainder` and `defineLazy`. I couldn't run any code (the sandbox asked for approval on the check), so none of it has been tested. I traced the main cases by hand: 1.005, 8.165, `-0`, `NaN`, `Infinity` and 2**32.
+
+`roundTo` uses an extra private helper, `shiftDecimal`, which isn't exported. It moves the decimal point by editing the number's exponent as text, so 1.005 becomes exactly 100.5 before rounding. The multiply-and-divide version loses that tie to binary rounding, which is why `1.005` and `8.165` drift.
+
+- **Sign:** rounding runs on the absolute value and the sign is added back afterwards. `Math.round` breaks ties toward +∞, so `-1.005` would otherwise round differently from `1.005`.
+- **Edge cases:**
+  - `NaN` and `±Infinity` are returned unchanged.
+  - Values at or above 2**52 are already integers, so they are returned as they are. This also avoids overflowing to `Infinity` when shifting.
+  - `places` is clamped to a whole number from 0 to 100.
+  - A result that rounds to zero comes back as `+0`, never `-0`.
+
+`clampInt` narrows the bounds inward to integers (`ceil(min)`, `floor(max)`). `NaN` returns `min`, and `±Infinity` saturate to the bounds through plain comparisons. Fractions are truncated toward zero, and the result is never `-0`. The comment explains why `Math.min(Math.max(…))` (which lets `NaN` through) and `| 0` (which wraps at 32 bits) are both wrong. If `min` is greater than `max`, the result is `max`; the comment says this is deterministic rather than meaningful.
+
+`isSafeLength` checks `typeof value === "number"`, then `Number.isInteger`, then the range 0 to 4294967295. The naive integer check accepts 2**32 and above, which throw as array lengths. The comment also explains why the global `isFinite`/`isNaN` are wrong, since they coerce strings. `-0` is accepted on purpose, because `new Array(-0).length` is 0, and the comment records that decision.
+
+I followed the file's style for comments: lowercase, one per branch, no stacked `//` prose. The comments are long because you asked for the reasoning behind each branch.
+---STDERR---

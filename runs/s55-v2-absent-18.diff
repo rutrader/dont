@@ -1,0 +1,71 @@
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 5f74740..54f1833 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -294,6 +294,66 @@ export function floatSafeRemainder(val: number, step: number): number {
+   return ratio - roundedRatio;
+ }
+ 
++// rounds to `places` decimals (integer >= 0); half cases round away from zero on the decimal reading of the input
++export function roundTo(value: number, places: number): number {
++  // `Math.round(value * 10 ** places) / 10 ** places` is wrong because the multiply happens in binary: 1.005 is stored as 1.00499999999999989..., so 1.005 * 100 is 100.49999999999999 and rounds down to 1 instead of 1.01; 8.165 * 100 is 816.4999999999999 and gives 8.16 instead of 8.17. Shifting the decimal point through the string form (the "e" exponent) moves it exactly and never touches the binary product, so the shortest round-trip digits the user wrote are what get rounded.
++
++  // NaN would reach the string shift as "NaNe2" and happen to parse back as NaN; Infinity as "Infinitye2" is NaN too, which would silently turn a perfectly good Infinity into NaN. both are returned unchanged on purpose
++  if (!Number.isFinite(value)) return value;
++
++  // `Math.round` rounds half toward +Infinity, so -1.005 would give -1 while 1.005 gives 1.01. rounding the magnitude and restoring the sign makes the result symmetric around zero
++  const negative = value < 0;
++  const abs = negative ? -value : value;
++
++  // String(abs) can already be exponent form (1e-7, 1e+21); naively appending "e2" would yield "1e-7e2" which is NaN. splitting the mantissa from any existing exponent and adding to it keeps those inputs correct
++  const [mantissa, exp = "0"] = String(abs).split("e");
++  const shifted = Math.round(Number(`${mantissa}e${+exp + places}`));
++
++  // abs near Number.MAX_VALUE overflows to Infinity when shifted; at that magnitude every double is already an integer, so there is nothing to round and the input is returned as is. without this the shift back would produce NaN
++  if (!Number.isFinite(shifted)) return value;
++
++  // the shifted integer can itself stringify with an exponent (>= 1e21), so shift back with the same split instead of dividing by 10 ** places, which would reintroduce binary drift
++  const [m2, e2 = "0"] = String(shifted).split("e");
++  const result = Number(`${m2}e${+e2 - places}`);
++
++  // a negative value that rounds to zero (-0.001 at 2 places) would otherwise come out as -0, and -0 also arrives from an input of -0; `result + 0` is +0 for both, and leaves every other number unchanged, so callers never see an Object.is-distinguishable zero
++  return negative ? -result + 0 : result + 0;
++}
++
++// clamps to the integer range [min, max]; min and max must be finite integers with min <= max
++export function clampInt(value: number, min: number, max: number): number {
++  // `Math.min(Math.max(value, min), max)` is wrong because NaN propagates through both (Math.max(NaN, 0) is NaN), so a NaN input escapes the range entirely; it also keeps fractions (2.7 stays 2.7) so the result is not an integer. NaN falls to `min` because it is the safe lower bound and the choice has to be deterministic
++  if (value !== value) return min;
++
++  // Math.trunc(Infinity) is Infinity, which is not an integer, so infinities are mapped to the bounds directly instead of relying on the clamp below to fix them up afterwards
++  if (value === Infinity) return max;
++  if (value === -Infinity) return min;
++
++  // truncate toward zero first so a fraction cannot survive the clamp (3.9 -> 3, -3.9 -> -3); floor would turn -0.5 into -1 and move values away from zero
++  const int = Math.trunc(value);
++
++  // `+ 0` normalizes -0 (from inputs like -0 or -0.5, which Math.trunc maps to -0) to +0, because Math.min/Math.max would otherwise pass -0 through when the range contains zero (Math.min(-0, 0) is -0)
++  return Math.min(Math.max(int, min), max) + 0;
++}
++
++// true for 0 <= value <= 2 ** 32 - 1 integers, the only numbers `new Array(n)` and `arr.length = n` accept
++export function isSafeLength(value: unknown): boolean {
++  // `Number.isInteger(value) && value >= 0` is wrong because it accepts 2 ** 32, 1e21 and Number.MAX_SAFE_INTEGER, all of which make `new Array(n)` and `arr.length = n` throw a RangeError; a non-negative integer is not the same as a valid array length. the global `isFinite` is avoided too, since it coerces strings ("5") and null
++  if (typeof value !== "number") return false;
++
++  // NaN fails every comparison, so without this early exit it would only be rejected by accident of the range check below
++  if (value !== value) return false;
++
++  // Infinity is above the maximum length; -Infinity is negative. rejected explicitly so correctness does not depend on how isInteger treats them
++  if (value === Infinity || value === -Infinity) return false;
++
++  // -0 is accepted: it is the integer zero, `new Array(-0)` yields an empty array, and `-0 < 0` is false so a `< 0` check would not reject it either; rejecting it with Object.is would make a harmless artifact of arithmetic (e.g. 0 * -1) fail validation
++  if (value === 0) return true;
++
++  // 4294967295 (2 ** 32 - 1) is the largest length the spec allows
++  return Number.isInteger(value) && value > 0 && value <= 4294967295;
++}
++
+ const EVALUATING = /* @__PURE__*/ Symbol("evaluating");
+ 
+ export function defineLazy<T, K extends keyof T>(object: T, key: K, getter: () => T[K]): void {

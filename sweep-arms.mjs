@@ -17,7 +17,7 @@ const queue = [];
 for (let i = 1; i <= Number(k); i++) for (const arm of ARMS) queue.push({ arm, i });
 
 async function one({ arm, i }) {
-  const done = join(import.meta.dirname, 'runs', `v2-${arm}-${String(i).padStart(2, '0')}.json`);
+  const done = join(import.meta.dirname, 'runs', `${process.env.DONT_TAG ? process.env.DONT_TAG + '-' : ''}v2-${arm}-${String(i).padStart(2, '0')}.json`);
   if (existsSync(done)) return; // resumable
   return new Promise((res) => {
     const p = spawn('node', ['run.mjs', arm, String(i)], {

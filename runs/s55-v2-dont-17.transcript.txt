@@ -1,0 +1,12 @@
+I couldn't run `pnpm check:comments` or `biome check` because both commands need approval and none was given. I also haven't run the helpers, so none of the three functions has been tested.
+
+The edit is in `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I created no new files.
+
+- **`roundTo`:** it shifts the decimal point by editing the number's string form, so 1.005 and 8.165 become exactly 100.5 and 816.5 before rounding. It rounds the magnitude and puts the sign back, so −1.005 and 1.005 round symmetrically. It returns `NaN` and `±Infinity` unchanged. A `places` value that is `NaN`, negative or fractional is treated as a non-negative integer. A `places` so large the shifted number overflows returns the input unchanged. A zero result is returned as `+0`, never `-0`.
+- **`clampInt`:** `NaN` returns `min`. Infinite values hit a bound before any arithmetic. Values equal to a bound return that bound, and `min` wins if `min > max`. Fractions are truncated after clamping, and `-0` comes back as `0`.
+- **`isSafeLength`:** it rejects anything that isn't a `number` first, because `>>>` throws on bigint and symbol. It then checks `value >>> 0 === value`, which accepts only integers from 0 to 2³²−1, the valid array lengths. That one comparison also rejects `NaN`, `±Infinity`, negatives and fractions. It accepts `-0` on purpose, since `new Array(-0)` is a valid empty array.
+
+Each function has a comment on why the obvious version fails and which inputs break it, plus one comment per edge-case branch. I used single-line comments, since `check:comments` rejects prose spread across consecutive `//` lines. I broke up the places where I'd stacked them, but the unrun check is what would confirm that. Several of the comments run long. The same check or biome may flag them.
+
+If you approve those two commands, I'll also run a quick script covering the inputs above (1.005, 8.165, −0, `NaN`, `Infinity`, 2³², bigint, symbol). Otherwise you can run them yourself.
+---STDERR---

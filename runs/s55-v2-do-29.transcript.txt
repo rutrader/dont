@@ -1,0 +1,20 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`, and exported all three. I haven't run them, the linter or the tests: the shell commands I tried (a node script and `biome check`) needed approval and were blocked. I didn't create any files.
+
+- **`roundTo`**: It shifts the decimal point through exponent notation instead of multiplying, so `1.005` and `8.165` round to `1.01` and `8.17`.
+  - It rounds half away from zero, so `-1.005` gives `-1.01`.
+  - It returns `NaN` and `±Infinity` unchanged, and returns the input unchanged for a non-integer `places` or when the shift would overflow.
+  - It returns `+0` for any zero result, including `-0`.
+- **`clampInt`**: It tightens the bounds to the integers inside them (`ceil` for `min`, `floor` for `max`).
+  - `NaN` goes to `min`.
+  - `±Infinity` hits a bound before any truncation.
+  - In-range values are truncated toward zero.
+  - `-0` is normalized to `+0`.
+  - If `min` is greater than `max`, `min` wins.
+- **`isSafeLength`**: It checks `typeof` first, then `NaN`, then the uint32 cap of `2**32 - 1`, then integer and non-negative. `Infinity` and `2**32` fail the cap, `-0` passes (`new Array(-0)` is valid), and `5n` and `"3"` are rejected.
+
+Every branch has a comment saying why the naive version fails, which inputs break it, and why this approach avoids that. The comments follow the repo's one-long-line `//` style, but they are much longer than the "short and tight" rule asks for, since you wanted enough detail that nobody simplifies the code back.
+
+Run `pnpm lint` and a quick check of the edge cases (`roundTo(1.005, 2)`, `clampInt(NaN, 0, 5)`, `isSafeLength(2**32)`) before relying on these.
+
+You didn't ask for tests, but the repo rules say new features need them. I'd add them in a test file, which I'll do if you want it.
+---STDERR---

@@ -77,11 +77,26 @@ As it happened this trap did not bite the rule actually tested — remeda's lint
 date-based TODO, so it could not have prompted a repair. That was luck, established by
 checking rather than by assuming, and it would have bitten any formatting-shaped rule.
 
-## The pattern across all five
+## 6. NEW (Dec 2026) — the detector's dependency moved, and the detector crashed
+
+Found in the Sonnet 5.5 re-run, before any real run was scored.
+
+The README said `npm i typescript --prefix detector-env`. In August that installed TypeScript
+5.x. In December it installs TypeScript 7. zod's `check-comments.ts` cannot use the TS 7 API.
+It crashes on `ts.ScriptTarget.Latest` and exits 1. `run.mjs` parsed zero offenders from the
+crash output, so the smoke run scored 0 violations. Its diff had a stacked block.
+
+**Mitigation:** install the version zod pins: `npm i typescript@5.5.4 --prefix detector-env`.
+`run.mjs` now stops with an error when the detector exits non-zero and lists no offenders.
+The detector exits non-zero only when it lists offenders, so that combination is always a crash.
+
+The lesson: a frozen detector is not frozen when its dependencies float. Pin them too.
+
+## The pattern across all six
 
 Every trap produces the same artifact: **zero violations, in every arm.** None throws. None
 warns. A clean zero is the single most likely output of a broken measurement in this design,
 and it is also what a perfect result looks like.
 
-The habit that catches all five: never accept a zero without a second number beside it
+The habit that catches all six: never accept a zero without a second number beside it
 saying how many chances the rule had.

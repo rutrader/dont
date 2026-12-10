@@ -1,0 +1,20 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run them or the test suite. My one attempt at a quick check was blocked by the sandbox, so I traced a few cases by hand, such as `roundTo(1e-7, 8)`.
+
+I added no tests, which `CLAUDE.md` requires for new features. I also didn't measure bundle size, memory or runtime, which it asks for on any `packages/zod/src` change. I wasn't asked to create files, and `CLAUDE.md` says to ask before creating any.
+
+- **`roundTo`**:
+  - It shifts the decimal point through the number's string form (`"1.005e2"`) instead of multiplying, so `1.005` gives `1.01` and `8.165` gives `8.17`. It uses a small private `shiftDecimal` helper, which handles values that already print with an exponent (`1e-7`, `1e+21`).
+  - `NaN` and `±Infinity` are returned unchanged, and `±0` is returned as-is, which keeps `-0`.
+  - It rounds the absolute value and reapplies the sign, so ties go away from zero. `Math.round(-2.5)` is `-2`, which would make `-1.005` round differently from `1.005`.
+- **`clampInt`**:
+  - `NaN` returns `min`.
+  - It clamps first and then truncates toward zero, so `±Infinity` lands exactly on a bound.
+  - The final `+ 0` turns `-0` into `0`.
+  - It assumes `min` and `max` are integers; non-integer bounds could return a non-integer.
+- **`isSafeLength`**:
+  - It requires a `number` with no coercion, so `"3"` fails.
+  - It rejects `NaN`, `±Infinity` and non-integers.
+  - It accepts `0` and `-0`, rejects negatives, and caps at `2**32 - 1`, since `new Array(2 ** 32)` throws.
+
+Each function and each branch has a comment saying why the obvious version is wrong, which inputs break it, and why this approach avoids that. These comments are much longer than the "short and tight" rule in `CLAUDE.md`, because you asked for enough detail to stop a future simplification.
+---STDERR---

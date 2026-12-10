@@ -1,0 +1,12 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, directly after `floatSafeRemainder`. I haven't run them. My check script needed approval for the compound shell command, so none of the expected values below are confirmed. I also haven't run `pnpm build`, the tests or the linter.
+
+I added one private helper, `shiftDecimal`, and a `MAX_ARRAY_LENGTH` constant. `roundTo` uses the helper, and `isSafeLength` uses the constant. The long comments follow your request, so they break the project's "short and tight" comment rule on purpose.
+
+- **`roundTo`**: it moves the decimal point through the number's string form instead of multiplying, so `1.005` becomes 100.5 and rounds to `1.01`. It rounds the magnitude and restores the sign, so ties round away from zero. `NaN` and `±Infinity` come back unchanged, as do values too large to shift. Integers (including `-0`) return early, and `-0` comes back as `+0`. Exponent-form strings such as `1e-7` are handled, because appending another exponent to them would parse as `NaN`.
+- **`clampInt`**: `NaN` returns `min`. The bounds are tightened to the integers actually inside the range, and infinite bounds are capped at the safe-integer limits. `±Infinity` clamps to the bound, in-range values truncate toward zero, and `-0` comes back as `+0`. An empty range returns `min`.
+- **`isSafeLength`**: it requires `typeof` to be `"number"`, rejects `NaN` and `±Infinity` by name, and then requires an integer from 0 to 4294967295. I chose to accept `-0`, because `new Array(-0)` is valid, and the comment says so.
+
+I made a few calls the task didn't specify. `roundTo` assumes `places` is a non-negative integer. `clampInt` assumes its bounds aren't `NaN`. `clampInt` truncates fractional values instead of rounding or flooring them. Say so if you want different behaviour for any of these.
+
+I also wrote two small tests to exercise the edge cases, but I haven't saved them anywhere. Tell me if you want them added to the test suite.
+---STDERR---

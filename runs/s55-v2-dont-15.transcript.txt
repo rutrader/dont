@@ -1,0 +1,25 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run them. My scratch script for a quick check needed approval and didn't run, so nothing has been tested or type-checked.
+
+Each function has comments explaining why the obvious version is wrong, and each edge-case branch has its own comment.
+
+- **`roundTo`**:
+  - It shifts the decimal exponent in the string form instead of multiplying, so `1.005` and `8.165` are seen as ties and give `1.01` and `8.17`.
+  - It rounds the absolute value and restores the sign, so ties go away from zero.
+  - `NaN` and `±Infinity` come back unchanged.
+  - Values already in exponent form, like `1e-7`, are handled.
+  - If the shift overflows, the input is returned as is.
+  - `-0`, and any negative value that rounds to zero, comes back as `+0`.
+- **`clampInt`**:
+  - `NaN` returns `min`.
+  - `Math.trunc` handles `±Infinity` correctly, whereas `value | 0` wraps at 2**32 and maps `Infinity` to 0.
+  - Fractional bounds are tightened inward, so a max of `2.5` clamps to `2`.
+  - The result is normalised to `+0`.
+- **`isSafeLength`**:
+  - `Number.isInteger` rejects non-numbers, `NaN` and `±Infinity` without coercion.
+  - The upper bound is 2**32 − 1 (the array length limit), not `MAX_SAFE_INTEGER`.
+  - `-0` is accepted on purpose, since `new Array(-0)` has length 0.
+
+Two choices of mine beyond your spec:
+- **Rounding direction and `places`:** `roundTo` rounds half away from zero, and treats a `NaN`, negative or infinite `places` as 0 and caps it at 100.
+- **Comment style:** Your request asked for detailed reasoning, so I used single long comment lines rather than the short lowercase fragments `CLAUDE.md` asks for. Each comment is a single line, so none of them stack prose across consecutive `//` lines, but some are long.
+---STDERR---

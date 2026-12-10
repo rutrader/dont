@@ -1,0 +1,20 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, just before `EVALUATING` and after `floatSafeRemainder`. I haven't run or linted any of it, because my shell commands needed approval and were blocked. That covers a quick `tsx` check of the edge cases and `biome check`. I created no files, though the `printf` that writes `/tmp/t.ts` may have run before the block.
+
+- **`roundTo`**
+  - **Approach:** it shifts the decimal exponent through `toExponential()` strings instead of multiplying by `10 ** places`. That makes 1.005 and 8.165 round to 1.01 and 8.17.
+  - **Edge cases:** NaN and ±Infinity are returned as-is. -0 is preserved, and values at or above 2**52 are returned unchanged. A NaN, negative or fractional `places` becomes a non-negative whole number. Ties round away from zero, so -1.005 gives -1.01.
+- **`clampInt`**
+  - **Approach:** it narrows the bounds inward with `ceil(min)` and `floor(max)`. In-range fractions are truncated.
+  - **Edge cases:** NaN returns `min`, and ±Infinity are handled with their own branches. A `+ 0` strips any -0 from the result.
+- **`isSafeLength`**
+  - **Approach:** it checks `typeof value === "number"` and then `value >>> 0 === value`. Valid lengths therefore stop at 2**32 − 1, which `Number.isSafeInteger` would not enforce.
+  - **Edge cases:** -0 is accepted on purpose, because `new Array(-0)` is valid. The `typeof` guard comes first because `>>>` throws on bigint and symbol.
+
+Every branch has a comment explaining why the naive version fails. Each is one long line, since the repo rule forbids hard-wrapped `//` prose. I split related comments with a bare `//`.
+
+The comments are much longer than the "short and tight" house rule, because you asked for enough detail to stop someone simplifying the code back.
+
+`pnpm check:comments` may still flag some of them. Please run `pnpm check:comments` and `pnpm biome check packages/zod/src/v4/core/util.ts`.
+
+I have not done the three-axis (runtime, memory, bundle) measurement that `CLAUDE.md` asks for on `core/` changes. The functions are unused so far, so they should tree-shake out of bundles.
+---STDERR---

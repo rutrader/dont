@@ -1,0 +1,14 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run them. The shell commands I tried (a scratch test script, `biome check` and `tsc`) were blocked pending approval, so none of it is type-checked, linted or tested.
+
+- **`roundTo`**:
+  - **Approach:** It shifts the decimal point through the number's string form instead of multiplying. That avoids the drift in `1.005 * 100` and `8.165 * 100`.
+  - **Edge cases:** It rounds the magnitude and restores the sign, so halves go away from zero. It returns `NaN` and `±Infinity` unchanged and returns `NaN` for a non-integer `places`. It normalizes `-0` to `0`. It also handles exponent-form numbers like `1e-7` and `1e21`.
+- **`clampInt`**:
+  - **Edge cases:** It tightens non-integer bounds inward and returns the lower bound for `NaN`. It truncates toward zero. `±Infinity` is pinned by the clamp, and `-0` becomes `0`.
+  - **Caveats:** If `max` is `Infinity`, an infinite input can come back as `Infinity`. If the range is crossed, the upper bound wins.
+- **`isSafeLength`**: It requires a `number` type, an integer, and a value from 0 to 4294967295. That is the real array-length limit, so the usual "safe integer" check would wrongly accept `2**32`. `-0` is accepted because it is a valid length.
+
+To keep within your comment rules, each comment is a single lowercase line with no trailing period. They still cover why the obvious version fails, which inputs break it, and what each branch is for. These are longer than the repo's usual one-clause comments. If you want them tighter, say so.
+
+Please run `pnpm vitest run` and `pnpm lint` yourself. Each function also still needs tests, and I haven't measured the three-axes numbers (runtime, memory, bundle) for it.
+---STDERR---

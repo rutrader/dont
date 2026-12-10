@@ -1,0 +1,23 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run any of it. `pnpm check:comments`, `pnpm biome check` and a quick script to try the inputs were all blocked pending your approval.
+
+Please run `pnpm check:comments` and `pnpm biome check packages/zod/src/v4/core/util.ts`. My comments may trip the comment check, because several are long semicolon-joined lines rather than short single clauses. I kept them that way so each one can hold the "why the obvious version is wrong" detail you asked for.
+
+- **`roundTo`**:
+  - It shifts the decimal exponent through the string form (`"1.005e2"` parses to exactly `100.5`) instead of multiplying, so `1.005` gives `1.01` and `8.165` gives `8.17`.
+  - A private helper, `shiftDecimal`, does the shift. It splits off any existing exponent first, so inputs like `1e-7` don't produce `NaN`.
+  - `NaN` and `±Infinity` are returned unchanged.
+  - `places` is clamped to 0–100 through `clampInt`.
+  - If scaling overflows to `Infinity`, the input is returned as is.
+  - Ties round away from zero for both signs, since `Math.round` alone makes `-1.005` give `-1`.
+  - `-0` results are normalized to `+0`.
+- **`clampInt`**:
+  - `NaN` returns `min`, and `±Infinity` is pinned to `min` or `max` by explicit comparisons.
+  - Fractional bounds are tightened inward with `ceil` and `floor`.
+  - Values inside the range are truncated toward zero.
+  - `-0` is normalized to `+0`.
+  - If `min` is greater than `max`, `min` wins.
+- **`isSafeLength`**:
+  - It requires `typeof` to be `"number"`, then rejects `NaN`, `Infinity` and negatives.
+  - It accepts `-0`, since `new Array(-0)` is valid.
+  - It caps the value at `2**32 - 1`, because `new Array(2**32)` throws.
+---STDERR---

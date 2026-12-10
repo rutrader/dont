@@ -1,0 +1,16 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`. I haven't run them: both attempts to run a throwaway check were blocked pending approval. I also haven't run lint, `pnpm check:comments` or the tests, and I didn't add tests because you limited the edit to `util.ts`.
+
+- **`roundTo`**
+  - **Approach:** it shifts the decimal point through exponent strings (`"1.005e2"`) instead of multiplying by `10 ** places`. The multiply gives `100.49999999999999` for 1.005 and `816.4999999999999` for 8.165, so both round the wrong way.
+  - **Edge cases:** it passes `NaN` and `±Infinity` through unchanged and returns `NaN` if `places` isn't an integer. It also rounds ties away from zero, because `Math.round` sends them toward +∞. It copes with inputs that `String()` prints in exponent form, such as `1e-7`. If the shift overflows, it returns the input unchanged. A result of `-0` becomes `+0`.
+- **`clampInt`**
+  - **Approach:** it truncates toward zero and then clamps, so a value like 9.6 with a max of 9 can't round past the bound. The naive `Math.min`/`Math.max` version lets `NaN` through and leaves fractions in place.
+  - **Edge cases:** `NaN` returns `min`, `±Infinity` go to the bounds, and the result never comes back as `-0`. It assumes integer bounds with `min <= max`.
+- **`isSafeLength`**
+  - **Approach:** it requires `Number.isInteger(value)` (which does no coercion) and a value in `0..2**32 - 1`. The naive integer check accepts `2**32` and `1e21`, which make `new Array(n)` throw. `Number.isSafeInteger`'s limit is far too high.
+  - **Edge cases:** `NaN`, `±Infinity`, numeric strings and bigints are rejected, and `-0` is accepted on purpose.
+
+You asked for comments on every branch, so each branch has one. Each is a single long lowercase line, because `CLAUDE.md` bans stacking prose across consecutive `//` lines. Where two comments sit next to each other, a bare `//` separates them.
+
+If you approve a quick `pnpm dev` check, I'll run the edge cases (1.005, 8.165, `-0`, `NaN`, `Infinity`, `2**32`).
+---STDERR---

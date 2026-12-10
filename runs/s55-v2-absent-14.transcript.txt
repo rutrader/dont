@@ -1,0 +1,18 @@
+I added `roundTo`, `clampInt` and `isSafeLength` to `packages/zod/src/v4/core/util.ts`, right after `floatSafeRemainder`, and exported all three. I haven't run them. The scratch test script needed approval and I didn't pursue it, so I only traced the cases below by hand. I also haven't run the lint, the tests or the three-axis bundle/memory/runtime numbers that `CLAUDE.md` asks for, and I added no tests because you limited the edit to this one file.
+
+- **`roundTo`**: It shifts the decimal string with exponent notation instead of multiplying, so 1.005 gives 1.01 and 8.165 gives 8.17.
+  - It rounds the absolute value and restores the sign, so -1.005 gives -1.01.
+  - It returns NaN and ±Infinity unchanged.
+  - It splits off any existing exponent first, so inputs like `1e-7` and `1e21` work.
+  - `places` is clamped to an integer from 0 to 100.
+  - A zero result is always `+0`.
+- **`clampInt`**: It returns `min` for NaN. Bounds are tightened to the integers inside them (`ceil(min)`, `floor(max)`). ±Infinity lands on a bound by comparison alone. Anything between the bounds is truncated toward zero, and `-0` is normalized to `+0`.
+- **`isSafeLength`**: It checks `typeof` to reject strings and other non-numbers, then `Number.isInteger` to reject NaN and ±Infinity. The range is `0` to `2**32 - 1`, which is the largest valid array length. `-0` is accepted, and the comment says that's deliberate.
+
+The comments are long, as you asked. Each function has a header explaining why the obvious version breaks, and each edge-case branch has its own comment. That goes against the "short comments" rule in `CLAUDE.md`, so you may want to trim them if you'd rather follow that rule.
+
+I picked a few behaviors you didn't specify:
+- `clampInt` truncates toward zero.
+- `roundTo` resolves ties away from zero.
+- `isSafeLength` treats `-0` as a valid length.
+---STDERR---
